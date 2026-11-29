@@ -8,6 +8,7 @@
 #include <optional>
 
 #include <pybind11/pybind11.h>
+#include <ThermoFun/RecordTemplates.h>
 #include <pybind11/stl.h>
 
 #include <ThermoFun/IO/Legacy/LegacyMethodMap.h>
@@ -239,6 +240,9 @@ void exportMethods(py::module& parent)
             row["model_parameter_sets"] = modelParameterSets;
             return row;
     };
+    m.def("template", &ThermoFun::methodTemplate, py::arg("id"), py::arg("operates_on") = "",
+          "A method of a record as YAML text: method: <id> and its parameters, each a placeholder <unit> to replace; the parameters "
+          "a record can leave out are in a comment. operates_on: substance, reaction or empty (the first method with this id)");
     m.def("catalog", [rowOf](const std::string& id) -> py::object {
         if (!id.empty())
         {

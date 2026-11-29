@@ -16323,6 +16323,24 @@
         "H4SiO4@"
       ],
       "variant": "gas"
+    },
+    {
+      "database": "pytests--Reactions--Co_Cu_aq-thermofun",
+      "variant": "default",
+      "kind": "substances",
+      "records": [
+        "Co(s)"
+      ],
+      "reason": "A Cp polynomial with coefficients and no T interval is one segment over all T (it was an error: the parameters of the model are not correctly defined). Co(s) gives Cp = 24.81 J/(mol K) at 298.15 K, the published value. Test: pytests/test_record_templates.py (parameters of a piecewise method without segments)."
+    },
+    {
+      "database": "pytests--Reactions--Co_Cu_aq-thermofun",
+      "variant": "gas",
+      "kind": "substances",
+      "records": [
+        "Co(s)"
+      ],
+      "reason": "A Cp polynomial with coefficients and no T interval is one segment over all T (it was an error: the parameters of the model are not correctly defined). Co(s) gives Cp = 24.81 J/(mol K) at 298.15 K, the published value. Test: pytests/test_record_templates.py (parameters of a piecewise method without segments)."
     }
   ]
 }

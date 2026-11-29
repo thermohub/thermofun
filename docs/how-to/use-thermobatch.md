@@ -93,7 +93,7 @@ print(batch.thermoPropertiesSubstance([[298.15, 1e5]], symbols, ["gibbs_energy"]
 `setup.batch()` gives a batch with the engine, units, digits and preferences of a result, and the records and points to calculate. The conditions can come from a template `conditions-*`.
 
 ```{code-cell} ipython3
-setup = tf.template(["species-properties", "conditions-saturation"], database=AQ, substances={"class": "aqueous_solute", "elements": ["Ca"]}, digits={"P": 3})
+setup = tf.batch.template(["species-properties", "conditions-saturation"], database=AQ, substances={"class": "aqueous_solute", "elements": ["Ca"]}, digits={"P": 3})
 calculation = setup.batch("species")
 print(calculation.symbols)
 print(calculation.properties)
@@ -134,7 +134,7 @@ plt.show()
 
 ```{code-cell} ipython3
 batch = tf.ThermoBatch(AQ)
-tf.template(["species-properties", "conditions-reference", "output-publication"]).apply_to(batch)
+tf.batch.template(["species-properties", "conditions-reference", "output-publication"]).apply_to(batch)
 print(batch.propertyUnits()["gibbs_energy"], batch.propertyUnits()["temperature"], batch.propertyDigits()["gibbs_energy"])
 
 batch.preferences.writeProvenance = True
@@ -148,7 +148,7 @@ A `ThermoBatch` has one engine, and writes the values of substances or of reacti
 
 ```{code-cell} ipython3
 try:
-    tf.template("water-properties", database=AQ).batch()
+    tf.batch.template("water-properties", database=AQ).batch()
 except tf.BatchSetupError as error:
     print(error)
 ```

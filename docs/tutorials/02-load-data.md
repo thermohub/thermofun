@@ -14,7 +14,7 @@ kernelspec:
 
 # 2. Load data
 
-This page is the Jupyter notebook [`02-load-data.ipynb`](https://github.com/thermohub/thermofun-jupyter/blob/dev-v2/thermofun-basics/02-load-data.ipynb) of [thermofun-jupyter](https://github.com/thermohub/thermofun-jupyter/tree/dev-v2/thermofun-basics), which also has the data files it reads: download them into one folder to run it.
+This page is the Jupyter notebook [`02-load-data.ipynb`](https://github.com/thermohub/thermofun-jupyter/blob/dev-v2/thermofun-basics/02-load-data.ipynb) of [thermofun-jupyter](https://github.com/thermohub/thermofun-jupyter/tree/dev-v2/thermofun-basics). [Run it on binder](https://mybinder.org/v2/gh/thermohub/thermofun-jupyter/dev-v2?labpath=thermofun-basics%2F02-load-data.ipynb) in your browser, with nothing to install, or download the notebook and the data files it reads into one folder.
 
 You learn to load a database, look at its records, check them, and write your own data.
 
@@ -59,7 +59,7 @@ print(calcite.name(), calcite.formula())
 print("G in the record, at 25 degC and 1 bar:", database.get("/substances/Calcite/standard_state_properties/G"), "J/mol")
 ```
 
-`get` reads any value of a record by its path, as Python objects: a number, a text, a list or a dict.
+`get` reads any value of a record by its path, as Python objects: a number, a text, a list or a dict. A path is the section (`substances`, `reactions`, `elements`), the symbol of the record, then the keys of the record and the places in its lists, counted from 0: `/substances/Ca+2/methods/0` is the first method of Ca+2. All rules are in [Paths and rules](../reference/paths-and-rules.md).
 
 ```{code-cell} ipython3
 print(database.get("/substances/Calcite/standard_state_properties"))
@@ -68,7 +68,7 @@ print(database.get("/substances/Ca+2/methods/0/method"), database.get("/substanc
 
 ## Choose records by a rule
 
-A rule gives the symbols of the records that fit. It is shorter than a list, and batch calculations use it too.
+A rule gives the symbols of the records that fit. It is shorter than a list, and batch calculations use it too. The first rule takes the aqueous solutes that have Ca; the second the crystals made of Ca, C and O only; the third the symbols that start with `Ca`, but not with `CaC`. All keys of a rule are in [Paths and rules](../reference/paths-and-rules.md#rules-that-choose-records).
 
 ```{code-cell} ipython3
 print(tf.batch.select_substances(database, {"class": "aqueous_solute", "elements": ["Ca"]}))
@@ -172,7 +172,7 @@ print(tf.Database("output/aq17.yaml").numberOfSubstances())
 
 ## Change a value
 
-Change a value with a parameter handle. The change holds for this engine only.
+Change a value with a parameter handle. The change holds for this engine only. A handle is named by three words, because a record can have several methods, each with its own parameters: the symbol of the record, the method, and the name of the parameter (`""` as the method for a value of `standard_state_properties`, such as `G`). The parameters of each method are on its [page](../reference/methods/HKF88.md); `engine.parameters("Na+")` lists the handles of a record ([Python API](../api/python-full.md)).
 
 ```{code-cell} ipython3
 omega = engine.parameter("Na+", "HKF88", "omega")

@@ -1,0 +1,12 @@
+# An aqueous species with the HKF equation of state. The parameters are often published in cal and bar: then add
+# units: {energy: cal, pressure: bar} to the method, next to parameters.
+record_type: substance
+symbol: <symbol, for example Ca+2>
+formula: <formula>
+charge: <charge>
+class: aqueous_solute
+aggregate_state: aqueous
+standard_state_properties: {G: <J/mol>, H: <J/mol>, S: <J/(mol K)>, Cp: <J/(mol K)>, V: <m3/mol>}
+methods:
+  - method: HKF88
+    parameters: {a1: <J/(mol Pa)>, a2: <J/mol>, a3: <J K/(mol Pa)>, a4: <J K/mol>, c1: <J/(mol K)>, c2: <J K/mol>, omega: <J/mol>}

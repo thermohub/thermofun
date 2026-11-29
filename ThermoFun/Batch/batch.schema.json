@@ -1,0 +1,639 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://raw.githubusercontent.com/thermohub/thermofun/v2/ThermoFun/Batch/batch.schema.json",
+ "title": "ThermoFun batch setup",
+ "type": "object",
+ "description": "A batch setup: with what to calculate (database, engine), where (conditions), what (results) and how to give the results (output).",
+ "properties": {
+  "database": {
+   "type": "string",
+   "description": "The database file, found next to the setup file. In Python, also a Database or an engine."
+  },
+  "template": {
+   "oneOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    }
+   ],
+   "description": "A template or a list of templates: they go under the setup, a later one over an earlier one, and the setup over them."
+  },
+  "from_templates": {
+   "oneOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    }
+   ],
+   "description": "The templates a saved setup was made from (written by save; information only)."
+  },
+  "engine": {
+   "$ref": "#/$defs/engine",
+   "description": "With what to calculate: the options and conventions of the engine, the sources of single records."
+  },
+  "conditions": {
+   "$ref": "#/$defs/conditions",
+   "description": "Where: T and P."
+  },
+  "results": {
+   "type": "array",
+   "items": {
+    "$ref": "#/$defs/result"
+   },
+   "description": "What: one entry for each result table."
+  },
+  "output": {
+   "$ref": "#/$defs/output",
+   "description": "How to give the results: units, digits, layout, file."
+  }
+ },
+ "additionalProperties": false,
+ "$defs": {
+  "engine": {
+   "type": "object",
+   "description": "The engine of the setup, of a result or of a comparison.",
+   "properties": {
+    "options": {
+     "type": "object",
+     "description": "The options of the engine by their names (docs/reference/engine-preferences.md): solvent_symbol, property_source, round_to_uncertainty, physical_constants, method_implementation, ..."
+    },
+    "conventions": {
+     "type": "object",
+     "properties": {
+      "standard_state": {
+       "type": "object",
+       "properties": {
+        "pressure": {
+         "type": [
+          "string",
+          "number"
+         ]
+        },
+        "concentration_scale": {
+         "type": "string"
+        }
+       },
+       "additionalProperties": false
+      },
+      "energy_reference": {
+       "type": "object",
+       "properties": {
+        "elements": {
+         "type": "string"
+        },
+        "water": {
+         "type": "string"
+        }
+       },
+       "additionalProperties": false
+      }
+     },
+     "additionalProperties": false,
+     "description": "The conventions of the results (docs/reference/conventions.md)."
+    },
+    "property_sources": {
+     "type": "object",
+     "additionalProperties": {
+      "type": "string"
+     },
+     "description": "Where the properties of single records come from: {Calcite: reaction, R1: reactants}."
+    }
+   },
+   "additionalProperties": false
+  },
+  "conditions": {
+   "type": "object",
+   "description": "T and P.",
+   "properties": {
+    "T": {
+     "$ref": "#/$defs/values",
+     "description": "The temperatures: a list, {values, unit} or {from, to, step, unit}. Default unit K."
+    },
+    "P": {
+     "$ref": "#/$defs/values",
+     "description": "The pressures: a list, {values, unit} or {from, to, step, unit}; the word saturation is the saturation pressure of water. Default unit Pa."
+    },
+    "points": {
+     "type": "string",
+     "enum": [
+      "grid",
+      "pairs"
+     ],
+     "default": "grid",
+     "description": "grid: every T with every P; pairs: the first T with the first P, and so on."
+    },
+    "vary_first": {
+     "type": "string",
+     "enum": [
+      "P",
+      "T"
+     ],
+     "default": "P",
+     "description": "The condition that changes from one row to the next."
+    }
+   },
+   "additionalProperties": false
+  },
+  "values": {
+   "description": "A list of values, {values, unit} or {from, to, step, unit}.",
+   "oneOf": [
+    {
+     "type": "array",
+     "items": {
+      "type": [
+       "number",
+       "string"
+      ]
+     }
+    },
+    {
+     "type": "object",
+     "description": "The values of T or of P.",
+     "properties": {
+      "values": {
+       "type": "array",
+       "items": {
+        "type": [
+         "number",
+         "string"
+        ]
+       },
+       "description": "The values; saturation in P."
+      },
+      "from": {
+       "type": "number",
+       "description": "The first value."
+      },
+      "to": {
+       "type": "number",
+       "description": "The last value."
+      },
+      "step": {
+       "type": "number",
+       "description": "The step."
+      },
+      "unit": {
+       "type": "string",
+       "description": "The unit: K, degC, Pa, bar, MPa, ..."
+      }
+     },
+     "additionalProperties": false
+    }
+   ]
+  },
+  "result": {
+   "type": "object",
+   "description": "One result table: its records, properties and comparisons; its own engine, conditions or output replace those of the setup key by key.",
+   "properties": {
+    "name": {
+     "type": "string",
+     "description": "The name of the result table."
+    },
+    "description": {
+     "type": "string",
+     "description": "A text."
+    },
+    "substances": {
+     "$ref": "#/$defs/substances",
+     "description": "Symbols, a rule, or a list of symbols and rules (docs/reference/paths-and-rules.md)."
+    },
+    "reactions": {
+     "$ref": "#/$defs/reactions",
+     "description": "Symbols or equations, a rule, or a list of them."
+    },
+    "properties": {
+     "type": "array",
+     "items": {
+      "oneOf": [
+       {
+        "type": "string"
+       },
+       {
+        "$ref": "#/$defs/property"
+       }
+      ]
+     },
+     "description": "A name, or {name, show, unit, digits, number_format, label}. Substance: G, H, S, Cp, Cv, V, U, A. Reaction: logK, lnK, dG, dH, dS, dCp, dCv, dV, dU, dA. Water: density, epsilon, bornZ, ... Route: contribution:<method>:<property>, terms:<method>:<name>, variables:<method>:<name>."
+    },
+    "compare": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/compare"
+     },
+     "description": "The result once for each entry, each with its own columns."
+    },
+    "compare_difference": {
+     "type": "boolean",
+     "description": "For each property, a column with the difference of each entry to the first one."
+    },
+    "engine": {
+     "$ref": "#/$defs/engine",
+     "description": "The engine of this result."
+    },
+    "conditions": {
+     "$ref": "#/$defs/conditions",
+     "description": "The conditions of this result."
+    },
+    "output": {
+     "$ref": "#/$defs/output",
+     "description": "The output of this result."
+    }
+   },
+   "additionalProperties": false
+  },
+  "property": {
+   "type": "object",
+   "description": "A property of a result.",
+   "properties": {
+    "name": {
+     "type": "string",
+     "description": "The property."
+    },
+    "show": {
+     "type": "string",
+     "enum": [
+      "value",
+      "uncertainty",
+      "ddt",
+      "ddp",
+      "status"
+     ],
+     "default": "value",
+     "description": "What to show of it."
+    },
+    "unit": {
+     "type": "string",
+     "description": "Its unit."
+    },
+    "digits": {
+     "type": "integer",
+     "description": "Its decimals."
+    },
+    "number_format": {
+     "type": "string",
+     "enum": [
+      "floating",
+      "fixed",
+      "scientific"
+     ],
+     "default": "floating",
+     "description": "Its number format."
+    },
+    "label": {
+     "type": "string",
+     "description": "The head of its column."
+    }
+   },
+   "additionalProperties": false
+  },
+  "compare": {
+   "type": "object",
+   "description": "One entry of compare: it starts from the setup and changes only what it gives.",
+   "properties": {
+    "label": {
+     "type": "string",
+     "description": "The name of its columns."
+    },
+    "database": {
+     "type": "string",
+     "description": "Another database file."
+    },
+    "replace": {
+     "type": "object",
+     "additionalProperties": {
+      "oneOf": [
+       {
+        "type": "object",
+        "additionalProperties": {
+         "type": [
+          "string",
+          "object"
+         ]
+        }
+       },
+       {
+        "type": "array",
+        "minItems": 1,
+        "items": {
+         "type": [
+          "string",
+          "object"
+         ]
+        }
+       }
+      ]
+     },
+     "description": "Other methods for some records: {record: {old method: new method}}, or {record: [methods]} for all its methods."
+    },
+    "engine": {
+     "$ref": "#/$defs/engine",
+     "description": "Other options or conventions."
+    }
+   },
+   "additionalProperties": false
+  },
+  "output": {
+   "type": "object",
+   "description": "How to give the results.",
+   "properties": {
+    "file": {
+     "type": "string",
+     "description": "The file; its extension says the format, unless file_format does."
+    },
+    "file_format": {
+     "type": "string",
+     "enum": [
+      "csv",
+      "md",
+      "tex"
+     ],
+     "default": "csv",
+     "description": "The format of the file."
+    },
+    "number_format": {
+     "type": "string",
+     "enum": [
+      "floating",
+      "fixed",
+      "scientific"
+     ],
+     "default": "floating",
+     "description": "The number format."
+    },
+    "digits": {
+     "oneOf": [
+      {
+       "type": "integer"
+      },
+      {
+       "type": "object",
+       "additionalProperties": {
+        "type": "integer"
+       }
+      }
+     ],
+     "description": "The decimals: one number, or for each property, T and P."
+    },
+    "units": {
+     "type": "object",
+     "additionalProperties": {
+      "type": "string"
+     },
+     "description": "The unit of a property whose entry gives none, of T and of P: {G: kJ/mol, T: K}."
+    },
+    "layout": {
+     "type": "string",
+     "enum": [
+      "long",
+      "wide",
+      "grid"
+     ],
+     "default": "long",
+     "description": "long: a row for each record and condition; wide: a column for each record; grid: a grid for each property."
+    },
+    "grid_across": {
+     "type": "string",
+     "enum": [
+      "P",
+      "T"
+     ],
+     "default": "P",
+     "description": "For grid: the condition across."
+    },
+    "rows_by": {
+     "type": "string",
+     "enum": [
+      "substance",
+      "condition"
+     ],
+     "default": "substance",
+     "description": "For long: the rows of one record together, or of one condition."
+    },
+    "csv_separator": {
+     "type": "string",
+     "description": "The separator of a CSV file."
+    },
+    "undefined": {
+     "type": "string",
+     "description": "The text for a value that is not defined (NaN), or number: the number the calculation gave."
+    },
+    "provenance": {
+     "type": "string",
+     "enum": [
+      "header",
+      "file",
+      "none"
+     ],
+     "default": "header",
+     "description": "header: lines first in the file; file: <file>.provenance.yaml with the whole setup; none."
+    }
+   },
+   "additionalProperties": false
+  },
+  "substance_rule": {
+   "type": "object",
+   "description": "A rule that chooses substances: all its keys must hold.",
+   "properties": {
+    "class": {
+     "oneOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      }
+     ],
+     "description": "Of this class, or of one of a list: component, gas_fluid, aqueous_solute, water_solvent, surface_species, site_moiety, other."
+    },
+    "aggregate_state": {
+     "oneOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      }
+     ],
+     "description": "In this state, or in one of a list: gas, aqueous, crystal and others."
+    },
+    "elements": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     },
+     "description": "With all of these elements, and maybe others."
+    },
+    "only_elements": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     },
+     "description": "With no other elements; the charge does not count."
+    },
+    "charge": {
+     "oneOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "array",
+       "items": {
+        "type": "number"
+       }
+      }
+     ],
+     "description": "With this charge, or one of a list."
+    },
+    "match": {
+     "oneOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      }
+     ],
+     "description": "With a symbol like this, or like one of a list: * is any text, ? one character."
+    },
+    "exclude": {
+     "oneOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      }
+     ],
+     "description": "Leaves out these symbols, with * and ? too."
+    }
+   },
+   "additionalProperties": false
+  },
+  "reaction_rule": {
+   "type": "object",
+   "description": "A rule that chooses reactions: all its keys must hold.",
+   "properties": {
+    "elements": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     },
+     "description": "With all of these elements (of all its species)."
+    },
+    "only_elements": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     },
+     "description": "With no other elements (of all its species)."
+    },
+    "involving": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     },
+     "description": "With all of these species."
+    },
+    "match": {
+     "oneOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      }
+     ],
+     "description": "With a symbol like this, or like one of a list: * is any text, ? one character."
+    },
+    "exclude": {
+     "oneOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      }
+     ],
+     "description": "Leaves out these symbols, with * and ? too."
+    }
+   },
+   "additionalProperties": false
+  },
+  "substances": {
+   "description": "The substances of a result: a symbol, a rule, or a list of symbols and rules.",
+   "oneOf": [
+    {
+     "type": "string"
+    },
+    {
+     "$ref": "#/$defs/substance_rule"
+    },
+    {
+     "type": "array",
+     "items": {
+      "oneOf": [
+       {
+        "type": "string"
+       },
+       {
+        "$ref": "#/$defs/substance_rule"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  "reactions": {
+   "description": "The reactions of a result: a symbol, a rule, or a list of symbols and rules.",
+   "oneOf": [
+    {
+     "type": "string"
+    },
+    {
+     "$ref": "#/$defs/reaction_rule"
+    },
+    {
+     "type": "array",
+     "items": {
+      "oneOf": [
+       {
+        "type": "string"
+       },
+       {
+        "$ref": "#/$defs/reaction_rule"
+       }
+      ]
+     }
+    }
+   ]
+  }
+ }
+}

@@ -120,11 +120,34 @@ void versionCheck(Context& c, const json& root)
         report(c, Severity::Warning, "V2-VER-002", "", "/thermohub", "This file uses the format " + version + "; this ThermoFun knows 2." + std::to_string(knownMinor) + ". It keeps what it does not know.");
 }
 
+void reportPlaceholders(Context& c, const json& node, const std::string& path)
+{
+    const auto isPlaceholder = [](const std::string& text) { return text.size() >= 2 && text.front() == '<' && text.back() == '>'; };
+    if (node.is_string() && isPlaceholder(node.get_ref<const std::string&>()))
+        report(c, Severity::Error, "V2-TPL-001", "", path.empty() ? "/" : path,
+               "The value at " + (path.empty() ? "/" : path) + " is still the placeholder " + node.get<std::string>() + " of a template.");
+    else if (node.is_object())
+        for (const auto& item : node.items())
+        {
+            const std::string at = path + "/" + item.key();
+            if (isPlaceholder(item.key()))
+                report(c, Severity::Error, "V2-TPL-001", "", at, "The key " + item.key() + " at " + (path.empty() ? "/" : path) + " is still a placeholder of a template.");
+            reportPlaceholders(c, item.value(), at);
+        }
+    else if (node.is_array())
+        for (std::size_t i = 0; i < node.size(); ++i)
+            reportPlaceholders(c, node[i], path + "/" + std::to_string(i));
+}
+
 auto readDocument(const json& root, Diagnostics& diagnostics, const std::string& file) -> V2Document
 {
     V2Document doc;
     Context c{diagnostics, nullptr, file};
     versionCheck(c, root);
+    reportPlaceholders(c, root, "");
+    for (const auto& d : diagnostics.all())
+        if (d.code == "V2-TPL-001")
+            return doc;   // a template not filled in: only the placeholders, not what follows from them
     for (const auto& d : diagnostics.all())
         if (d.code == "V2-VER-001" || d.code == "V2-VER-003")
             return doc;

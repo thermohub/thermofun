@@ -1,0 +1,12 @@
+# An ideal gas: Cp from a polynomial, and V = RT/P.
+record_type: substance
+symbol: <symbol, for example CO2(g)>
+formula: <formula>
+class: gas_fluid
+aggregate_state: gas
+standard_state_properties: {G: <J/mol>, H: <J/mol>, S: <J/(mol K)>, Cp: <J/(mol K)>}
+methods:
+  - method: CpPolynomial
+    segments:   # one for each T interval of the polynomial
+      - {t_min: <K>, t_max: <K>, parameters: {a0: <J/(mol K)>, a1: <J/(mol K2)>, a2: <J K/mol>}}
+  - method: IdealGas

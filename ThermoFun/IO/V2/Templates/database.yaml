@@ -1,0 +1,15 @@
+# A database file: the dataset and one substance. Add more records in the same way. All values in SI.
+thermohub: 2.0.0-draft.1
+thermodataset:
+  symbol: <short name of the dataset>
+  name: <name of the dataset>
+  version: <version>
+substances:
+  <symbol>:
+    formula: <formula>
+    class: component
+    aggregate_state: crystal
+    standard_state_properties: {G: <J/mol>, H: <J/mol>, S: <J/(mol K)>, Cp: <J/(mol K)>, V: <m3/mol>}
+    methods:
+      - method: ConstantCp
+      - method: ConstantVolume

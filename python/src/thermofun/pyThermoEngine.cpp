@@ -230,7 +230,9 @@ void exportThermoEngine(py::module& m)
              "method \"\" for a reference value. A dict: property (G, H, S, Cp, V, U, A; logK, lnK, dG, dH, dS, dCp, dV of a reaction), then the name of the parameter. SI. "
              "kind: 'substance' or 'reaction' for a substance and a reaction with the same symbol; empty: the substance if there is one")
         .def("parameter", &ThermoEngine::parameter, py::keep_alive<0, 1>(), py::arg("symbol"), py::arg("method"), py::arg("parameter"),
-             "A handle on one parameter of a record: method \"\" for a reference value")
+             "A handle on one parameter of a record, to read or change its value for this engine (value, setValue). symbol: the record; "
+             "method: the id of one of its methods, for example HKF88, or \"\" for a value of standard_state_properties (G, H, S, Cp, V); "
+             "parameter: the name of the parameter, as on the page of the method. parameters(symbol) lists the handles of a record")
         .def("parameters", [](py::object self, const std::string& symbol) {
                  py::list out;
                  for (auto& handle : self.cast<ThermoEngine&>().parameters(symbol))

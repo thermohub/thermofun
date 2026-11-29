@@ -45,6 +45,7 @@ set(THERMOFUN_PUBLIC_HEADERS
     Model/WaterAnchor.h
     Reaction.h
     RecordBuilder.h
+    RecordTemplates.h
     Substance.h
     ThermoEngine.h
     ThermoFun.h

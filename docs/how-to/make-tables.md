@@ -70,7 +70,7 @@ assert species.columns[0]["label"] == "G(kJ/mol)"
 `set` takes a path and a value: the keys from the top, and the number of a result in the list. `fill` takes keys by name (`substances`, `T`, `layout`, `file`, ...), and `property` changes one property.
 
 ```python
-setup = tf.template("species-properties", database="aq17-thermofun.json", substances=["Ca+2"])
+setup = tf.batch.template("species-properties", database="aq17-thermofun.json", substances=["Ca+2"])
 setup.set("/conditions/T", {"values": [25.0, 100.0], "unit": "degC"})
 setup.fill(layout="wide", file="mine.md")
 setup.property("G", unit="J/mol", digits=1)
@@ -181,18 +181,8 @@ In YAML:
 substances: [H2O@, {class: aqueous_solute, only_elements: [Ca, C, O, H]}]
 ```
 
-| Key | For | Which records |
-|---|---|---|
-| `class` | substances | Of this class, or one of a list: `component`, `gas_fluid`, `aqueous_solute`, `water_solvent`, `surface_species`, `site_moiety`, `other`. |
-| `aggregate_state` | substances | In this state, or one of a list: `gas`, `aqueous`, `crystal` and others. |
-| `charge` | substances | With this charge, or one of a list. |
-| `elements` | both | With all of these elements. |
-| `only_elements` | both | With no other elements. The charge does not count. A reaction counts the elements of all its species. |
-| `involving` | reactions | With all of these species. |
-| `match` | both | With a symbol like this, or one of a list: `Ca*`. `*` is any text, and `?` is one character. |
-| `exclude` | both | Leaves out these symbols, with `*` and `?` too. |
-
-A rule that chooses nothing is an error, and so is a misspelled key. The message gives the nearest word.
+All keys of a rule (`class`, `aggregate_state`, `charge`, `elements`, `only_elements`, `involving`, `match`, `exclude`) and how
+they combine are in [Rules that choose records](../reference/paths-and-rules.md#rules-that-choose-records).
 
 ## 5. Use templates of your own
 
@@ -308,7 +298,7 @@ To read a CSV file with its lines in pandas: `pandas.read_csv(path, comment="#")
 `setup.batch()` gives a `ThermoBatch` with the engine, units, digits and preferences of one result, and the records and T-P points to calculate. This is for code that needs an `Output`. More in [Use ThermoBatch](use-thermobatch.md).
 
 ```python
-setup = tf.template(["species-properties", "conditions-reference"], database="aq17-thermofun.json",
+setup = tf.batch.template(["species-properties", "conditions-reference"], database="aq17-thermofun.json",
                     substances={"class": "aqueous_solute", "elements": ["Ca"]})
 calculation = setup.batch("species")
 print(calculation.properties[0])
@@ -342,7 +332,7 @@ A batch that you already have takes the settings and the rules too:
 
 ```python
 batch = tf.ThermoBatch("aq17-thermofun.json")
-tf.template("species-properties").apply_to(batch)          # units, digits, preferences
+tf.batch.template("species-properties").apply_to(batch)          # units, digits, preferences
 symbols = batch.selectSubstances({"class": "aqueous_solute", "elements": ["Ca"]})
 output = batch.thermoPropertiesSubstance([[298.15, 1e5]], symbols, ["gibbs_energy"])
 ```

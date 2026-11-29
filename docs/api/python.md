@@ -6,7 +6,9 @@
 # Python API
 
 The Python package (`import thermofun as tf`, built with pybind11 from `python/src/thermofun`) exposes the public
-C++ API of ThermoFun. This page lists what is available; the units are those of the C++ API (K, Pa, J/mol).
+C++ API of ThermoFun. This page lists what is available; the units are those of the C++ API (K, Pa, J/mol). Each class and
+function with its arguments is in [Python API: every class and function](python-full.md), and the C++ API in
+<a href="../cpp/index.html">its pages</a>, both generated at each build of this site.
 
 ## Data and calculation
 
@@ -14,8 +16,9 @@ C++ API of ThermoFun. This page lists what is available; the units are those of 
 |---|---|---|
 | `Database`, `Element`, `Substance`, `Reaction` | same | records, `getX`, `addX`, `setX`, `addMapX`, `setMapX`, `containsX`, JSON strings. `Database(dict)` reads a dict in the v2 format; the key `thermohub` can be left out (`Database.formatVersion()` is the version). `get(path)` and `set(path, value)` read and change a value of a record by its path, a JSON pointer such as `/substances/Calcite/standard_state_properties/G`, with Python objects (C++: `value`, `setValue`, with JSON text). `summary()` gives the size and the substances by class and state |
 | `ThermoEngine` | same | `route` (how a record is calculated), `routeTable` (the route at many points: contributions, terms, variables), `thermoPropertiesSubstance`, `thermoPropertiesReaction`, `thermoPropertiesReactionFromReactants`, `propertiesSolvent`, `electroPropertiesSolvent` (by symbol or by object), `preferences`, `setPreferences`, `conventions`, `database()` |
-| `tf.batch`, `tf.template`, `tf.templates`, `BatchSetup`, `Results`, `ResultTable`, `Provenance` | `BatchSetup`, `BatchResults`, `ResultTable`, `Provenance` (`Batch/BatchSetup.h`) | batch calculations from a setup in four blocks: see [Batch setups](batch.md) |
+| `tf.batch`, `tf.batch.template`, `tf.batch.catalog`, `BatchSetup`, `Results`, `ResultTable`, `Provenance` | `BatchSetup`, `BatchResults`, `ResultTable`, `Provenance` (`Batch/BatchSetup.h`) | batch calculations from a setup in four blocks: see [Batch setups](../reference/batch.md) |
 | `ThermoBatch`, `Output`, `BatchPreferences` | same | the 0.x batch API, `setUnits`, `setDigits`, `setPropertyUnit`, ... |
+| `tf.records.catalog`, `tf.records.template`, `tf.methods.template` | `recordTemplateCatalog`, `recordTemplate`, `methodTemplate` (`RecordTemplates.h`) | templates of data with a placeholder `<...>` for each value ([Add data](../how-to/add-data.md)) |
 | `EngineSummary` | same (`Engine/Summary.h`) | `engine.summary()`: what the results depend on; `text()`, `str()` |
 | `ThermoPropertiesSubstance`, `ThermoPropertiesReaction`, `PropertiesSolvent`, `ElectroPropertiesSolvent` | same | members are `ThermoScalar` |
 | `ThermoParametersSubstance`, `ThermoParametersReaction` | same | parameters of the models, `coefficient_errors` |
@@ -40,7 +43,7 @@ A method can be used alone, with no database and no engine. The module `thermofu
 - `solventMethod(id, implementation=...)` gives an equation of state of water with `properties(T, P, state)`;
 - `dielectricMethod(id, implementation=...)` gives a dielectric model with `properties(T, P, solvent, state)`;
 - `reactionMethod(id, ...)` gives a method of a reaction with `calculate(T, P, incoming, solvent)`;
-- `catalog()` lists all methods. The pages in [Methods](methods/index.md) describe them.
+- `catalog()` lists all methods. The pages in [Methods](../reference/methods/index.md) describe them.
 
 The pressure of the solvent models is an input (the saturation line, `P = 0`, is available through `ThermoEngine`).
 

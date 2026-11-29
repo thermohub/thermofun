@@ -14,7 +14,7 @@ kernelspec:
 
 # 5. Batch calculations
 
-This page is the Jupyter notebook [`05-batch-calculations.ipynb`](https://github.com/thermohub/thermofun-jupyter/blob/dev-v2/thermofun-basics/05-batch-calculations.ipynb) of [thermofun-jupyter](https://github.com/thermohub/thermofun-jupyter/tree/dev-v2/thermofun-basics), which also has the data files it reads: download them into one folder to run it.
+This page is the Jupyter notebook [`05-batch-calculations.ipynb`](https://github.com/thermohub/thermofun-jupyter/blob/dev-v2/thermofun-basics/05-batch-calculations.ipynb) of [thermofun-jupyter](https://github.com/thermohub/thermofun-jupyter/tree/dev-v2/thermofun-basics). [Run it on binder](https://mybinder.org/v2/gh/thermohub/thermofun-jupyter/dev-v2?labpath=thermofun-basics%2F05-batch-calculations.ipynb) in your browser, with nothing to install, or download the notebook and the data files it reads into one folder.
 
 You learn to calculate many records at many temperatures and pressures at once, to write the results with your units, digits and layout, and to compare two models and two databases.
 
@@ -41,7 +41,7 @@ import pandas as pd
 AQ = "aq17-thermofun.json"
 os.makedirs("output", exist_ok=True)
 
-setup = tf.template("blank")
+setup = tf.batch.template("blank")
 print(setup)
 ```
 
@@ -185,7 +185,16 @@ print(table.provenance)
 
 ## Compare two models and two databases
 
-`compare` calculates each result once for each entry, with its own `database`, `replace` (other methods for some records) or `engine` block. `compare_difference: true` adds, for each property, the difference to the first entry. Here the volume and heat capacity of Ca+2 with the dielectric model of aq17 and with `HelgesonKirkham74`:
+A result with `compare` is calculated once for each entry of `compare`. An entry starts from the setup and changes only what it gives:
+
+| Key of an entry | What it changes | Example |
+|---|---|---|
+| `label` | nothing: it names the columns of the entry | `{label: JN91}` is the setup as it is |
+| `replace` | the methods of some records: one method in place of another, or all of them | `{H2O@: {JohnsonNorton91: HelgesonKirkham74}}`, `{H2O@: [WaterHGK84, JohnsonNorton91]}` |
+| `database` | the database: another file | `{label: new, database: aq17-new.json}` |
+| `engine` | the options or conventions of the engine | `{label: 1atm, engine: {conventions: {standard_state: {pressure: 1atm}}}}` |
+
+Each entry gives a column for each property, named with its label. With `compare_difference: true`, each property also has a column for each entry after the first: its value minus the value of the first entry. Here the volume and heat capacity of Ca+2 with the dielectric model of aq17 (`JohnsonNorton91`) and with `HelgesonKirkham74`:
 
 ```{code-cell} ipython3
 models = {
@@ -250,10 +259,10 @@ except tf.BatchSetupError as error:
     print(error)
 ```
 
-## Keep the setup in a file
+## Keep the batch setup in a file
 
 ```{code-cell} ipython3
-setup = tf.template("species-properties", database=AQ, substances=["Ca+2"])
+setup = tf.batch.template("species-properties", database=AQ, substances=["Ca+2"])
 setup.save("output/my-setup.yaml")
 print(pathlib.Path("output/my-setup.yaml").read_text())
 ```

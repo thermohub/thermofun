@@ -229,7 +229,17 @@ auto readMethods(Context& c, const json& list, OperatesOn operatesOn, const Unit
             report(c, Severity::Error, "V2-MTH-003", record, where, "Only one of parameters, segments and table may be given.");
             continue;
         }
-        if (hasParameters)
+        if (hasParameters && spec->piecewise)
+        {
+            // the parameters of a method in T segments (CpPolynomial) without segments: one segment over all T. Before, they were
+            // read as parameters of the method, which a piecewise method does not read, and Cp was the reference value
+            Segment all;
+            all.t_min = -std::numeric_limits<double>::infinity();
+            all.t_max = std::numeric_limits<double>::infinity();
+            all.parameters = readParameters(c, node["parameters"], *spec, scope, record, where + "/parameters", true);
+            app.segments.push_back(all);
+        }
+        else if (hasParameters)
             app.parameters = readParameters(c, node["parameters"], *spec, scope, record, where + "/parameters", app.parameter_set.empty());
         if (hasSegments && node["segments"].is_array())
         {

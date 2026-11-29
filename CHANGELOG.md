@@ -136,8 +136,28 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- **Batch setups (owner review, 2026-11-29):** `replace` in `compare` also takes a list, all the methods of a record
+  (`{H2O@: [WaterHGK84, JohnsonNorton91]}`), so a comparison does not depend on the methods the database has; the template
+  `water-models` (density, dielectric constant and Born function Q of water from two equations of state and four dielectric
+  models, and their difference); `setup.save(path, summary)` writes the summary as the first line, so a saved setup in a folder
+  of `THERMOFUN_TEMPLATE_PATH` is a template that the catalog lists with it. `tf.batch.template(name)` is the only name of the
+  template function (`tf.template` was never released).
+- **Record templates:** `tf.records.catalog()`, `tf.records.template(name)` (C++ `RecordTemplates.h`): a database file and one
+  record of each kind (element, mineral, aqueous species, gas, substance from a reaction, reaction from log K) with a placeholder
+  `<...>` for each value; `tf.methods.template(id)` gives one method with its parameters and their units, from the method catalog.
+  A placeholder left in a file is an error with its path (V2-TPL-001). Your own templates go in the folder `records` of a folder
+  of `THERMOFUN_TEMPLATE_PATH`.
+- **The JSON Schema of a batch setup:** `tf.batch.schema()` (C++ `BatchSetup::schema()`), `ThermoFun/Batch/batch.schema.json`, and
+  the reference page; it is written from the table of keys that the checks of a setup read.
+- **Glossary:** each word links to its keys in the JSON Schema and to its pages, and the first use of a word on a page of the
+  site links to it, with its meaning as the tooltip.
+- **Documentation:** the reference page Paths and rules (the path of a value of a record and of a batch setup, the rules that
+  choose records); Python API, every class and function, generated with autodoc from the module; the C++ API generated with
+  Doxygen from the public headers, at `cpp/` of the site (hdoc is no longer used); the literature of the conventions; binder
+  links on the tutorials.
+
 - **`info` of each value** (decision 0029): `validity` (`within`, `extrapolated`, `undefined`), `status`, `error`
-  (`known`, `partial`, `unknown`: whether `err` can be trusted; `unknown` is `err` 0 because the data give none), `source` (`methods`, `reaction`, `reactants`, `reference`, `water`), `pressure` (the pressure
+  (`known`, `partial`, `unknown`: whether `err` can be trusted; `unknown` is `err` 0 because the data give none), `route` (how it was calculated, below), `pressure` (the pressure
   used: the saturation pressure at P = 0), and `notes`, the list of `Note` behind them (range, source, undefined,
   uncertainty; with the method and `via`, the path of a note that comes from another record). The status message of each
   value is made from its notes. A solute calculated on water that is outside the range of its model gets the note of the
@@ -268,7 +288,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The dielectric models `HelgesonKirkham74` and `BradleyPitzer79` (issue 82). The HKF coefficients of Tanger and Helgeson (1988) now give their published volume and heat capacity.
 - Symbolic methods of substances and reactions, with the CMake option `TFUN_USE_SYMENGINE`, and `python -m thermofun.method_tool` with its source forms.
 - **The route of a result**: every result says how it was calculated, `result.route` in Python (also `x.info.route` of each
-  value; `ThermoFun::Route`, `Common/Route.h`): where the values came from (`by`: methods, reaction, reactants, water, reference,
+  value; `ThermoFun::Route`, `Common/Route.h`): where the values came from (`by`: methods (also for the water), reaction, reactants, reference,
   hydrogen_ion, hydrogen_electrode), each method with what it contributed to G, H, S, Cp and V (logK, dG, dH, dS, dCp, dV of a
   reaction), the other records it needed with their routes (defining reaction, reactants, and the solvent at the same T and P with
   the density and the dielectric constant that the methods used), and the conversions after the methods (conventions, options of gases,
@@ -282,7 +302,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   with `show: value | uncertainty | ddt | ddp | status`) and `output` (units and digits also of T and P, `layout: long | wide | grid`,
   `file`, `provenance`). A block at the top is the default of every result, which can give its own. `compare` calculates a result
   with other databases, methods or engine settings, and `compare_difference` adds the difference to the first. Batch templates
-  (`tf.batch.catalog()`, `tf.template(name)`), among them `blank`, whose `<...>` placeholders must be filled (an error names their
+  (`tf.batch.catalog()`, `tf.batch.template(name)`), among them `blank`, whose `<...>` placeholders must be filled (an error names their
   paths), and fragments for the conditions and the output. Values by path: `setup.set("/results/0/name", ...)`. Each result writes
   as CSV, Markdown or LaTeX, with its provenance (the database, the templates and `ThermoEngine::summary()`). `python -m thermofun.batch`.
   A setup can also give a `ThermoBatch` (`setup.batch()`, `setup.apply_to(batch)`), the 0.x batch API, which stays unchanged.
@@ -298,6 +318,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- **CpPolynomial (and NASA9) with `parameters` and no `segments`** in a v2 record: the parameters were not read, with no warning,
+  and Cp was the reference value at every T. They are now one segment over all T. A segment may also leave out `t_min` of the
+  first segment or `t_max` of the last (open), as the format says; before, the calculation refused it.
 - **The uncertainty of log K of the methods of log K** was the raw sum of the uncertainties of dH and dS, in J/mol: PSI 2020
   FeOH+2 gave log K -2.2 +- 600 (the record: +- 0.02), and dG +- 3.4e6 J/mol. It now comes from the reference values that the
   method reads, with the exact derivatives of its formula (a pass by each value): u(y)^2 is the sum of (dy/dx u(x))^2. A value

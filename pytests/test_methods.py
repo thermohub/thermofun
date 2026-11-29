@@ -72,7 +72,7 @@ def test_engine_runs_records_on_method_objects():
             if names <= with_code and len(base) == 1:
                 assert steps, record["symbol"]
                 new_path += 1
-            elif not names <= with_code:
+            elif not names <= with_code and not any(n.startswith("water_") for n in names):   # the water is by its methods too
                 assert steps == [], record["symbol"]
     assert new_path > 2000
 
@@ -109,6 +109,6 @@ def test_the_route_of_a_result_says_how_it_came():
     assert route.methods[-1].contribution["G"] == pytest.approx(plain.gibbs_energy.val)
     assert route.conversions == []
     assert engine.thermoPropertiesSubstance(373.15, 1e6, "H+").info.route.by == "hydrogen_ion"
-    assert engine.thermoPropertiesSubstance(373.15, 1e6, "H2O@").info.route.by == "water"
+    assert engine.thermoPropertiesSubstance(373.15, 1e6, "H2O@").info.route.by == "methods"
     defined = engine.thermoPropertiesSubstance(373.15, 1e6, "H4SiO4@").info.route
     assert defined.by == "reaction" and defined.needs[0].role == "defining_reaction" and defined.needs[0].route.symbol == "H4SiO4@" and defined.methods == []

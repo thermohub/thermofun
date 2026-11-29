@@ -3,6 +3,7 @@
 
 #include <cctype>
 #include <ThermoFun/Batch/BatchSetup.h>
+#include <ThermoFun/Batch/BatchKeys.h>
 
 #include <algorithm>
 #include <cmath>
@@ -695,13 +696,13 @@ auto expandTemplates(json document, std::vector<std::string> chain = {}) -> json
 }
 
 // The keys of a batch setup (decision 0032)
-const std::vector<std::string> setupKeys = {"database", "template", "from_templates", "engine", "conditions", "results", "output"};
-const std::vector<std::string> engineKeys = {"options", "conventions", "property_sources"};
-const std::vector<std::string> conditionKeys = {"T", "P", "points", "vary_first"};
-const std::vector<std::string> resultKeys = {"name", "description", "substances", "reactions", "properties", "compare", "compare_difference", "engine", "conditions", "output"};
-const std::vector<std::string> propertyKeys = {"name", "show", "unit", "digits", "number_format", "label"};
-const std::vector<std::string> compareKeys = {"label", "database", "replace", "engine"};
-const std::vector<std::string> outputKeys = {"file", "file_format", "number_format", "digits", "units", "layout", "grid_across", "rows_by", "csv_separator", "undefined", "provenance"};
+const std::vector<std::string> setupKeys = detail::batchKeyNames("setup");          // the keys and words: Batch/BatchKeys.cpp
+const std::vector<std::string> engineKeys = detail::batchKeyNames("engine");
+const std::vector<std::string> conditionKeys = detail::batchKeyNames("conditions");
+const std::vector<std::string> resultKeys = detail::batchKeyNames("result");
+const std::vector<std::string> propertyKeys = detail::batchKeyNames("property");
+const std::vector<std::string> compareKeys = detail::batchKeyNames("compare");
+const std::vector<std::string> outputKeys = detail::batchKeyNames("output");
 
 auto checkKeys(const json& node, const std::vector<std::string>& known, const std::string& where) -> void
 {
@@ -797,7 +798,7 @@ auto flatOf(const json& merged, const std::string& name) -> json
             checkKeys(property, propertyKeys, "A property of the result " + name);
             json column = {{"property", property["name"]}};
             static const std::map<std::string, std::string> shows = {{"value", "val"}, {"uncertainty", "err"}, {"ddt", "ddt"}, {"ddp", "ddp"}, {"status", "status"}};
-            const std::string show = checkWord(property, "show", {"value", "uncertainty", "ddt", "ddp", "status"}, "A property of the result " + name);
+            const std::string show = checkWord(property, "show", detail::batchKeyWords("property", "show"), "A property of the result " + name);
             column["show"] = shows.at(show);
             for (const char* key : {"unit", "digits", "label"})
                 if (property.contains(key))
@@ -841,9 +842,9 @@ auto flatOf(const json& merged, const std::string& name) -> json
         for (const char* key : {"T", "P"})
             if (c.contains(key))
                 conditions[key] = c[key];
-        conditions["pairs"] = checkWord(c, "points", {"grid", "pairs"}, "The conditions of the result " + name) == "pairs";
+        conditions["pairs"] = checkWord(c, "points", detail::batchKeyWords("conditions", "points"), "The conditions of the result " + name) == "pairs";
         // the condition that changes from one row to the next: P (the default: the rows of one T together) or T
-        conditions["order"] = checkWord(c, "vary_first", {"P", "T"}, "The conditions of the result " + name) == "T" ? "P_first" : "T_first";
+        conditions["order"] = checkWord(c, "vary_first", detail::batchKeyWords("conditions", "vary_first"), "The conditions of the result " + name) == "T" ? "P_first" : "T_first";
         flat["conditions"] = conditions;
     }
     if (merged.contains("output"))
@@ -852,8 +853,8 @@ auto flatOf(const json& merged, const std::string& name) -> json
         checkKeys(o, outputKeys, "The output of the result " + name);
         const std::string in = "The output of the result " + name;
         if (o.contains("file")) flat["output"] = o["file"];
-        if (o.contains("file_format")) flat["format_file"] = checkWord(o, "file_format", {"csv", "md", "tex"}, in);
-        if (o.contains("number_format")) flat["format"] = checkWord(o, "number_format", {"floating", "fixed", "scientific"}, in);
+        if (o.contains("file_format")) flat["format_file"] = checkWord(o, "file_format", detail::batchKeyWords("output", "file_format"), in);
+        if (o.contains("number_format")) flat["format"] = checkWord(o, "number_format", detail::batchKeyWords("output", "number_format"), in);
         for (const char* key : {"digits", "units"})
             if (o.contains(key))
             {
@@ -870,10 +871,10 @@ auto flatOf(const json& merged, const std::string& name) -> json
                 }
                 flat[key] = value;
             }
-        const std::string layout = checkWord(o, "layout", {"long", "wide", "grid"}, in);
+        const std::string layout = checkWord(o, "layout", detail::batchKeyWords("output", "layout"), in);
         flat["layout"] = layout == "wide" ? "transposed" : layout;
-        flat["across"] = checkWord(o, "grid_across", {"P", "T"}, in);
-        flat["loop"] = checkWord(o, "rows_by", {"substance", "condition"}, in) == "condition" ? "conditions" : "records";
+        flat["across"] = checkWord(o, "grid_across", detail::batchKeyWords("output", "grid_across"), in);
+        flat["loop"] = checkWord(o, "rows_by", detail::batchKeyWords("output", "rows_by"), in) == "condition" ? "conditions" : "records";
         if (o.contains("csv_separator")) flat["separator"] = o["csv_separator"];
         if (o.contains("undefined"))
         {
@@ -884,7 +885,7 @@ auto flatOf(const json& merged, const std::string& name) -> json
             else
                 flat["not_defined"] = o["undefined"];
         }
-        flat["provenance"] = checkWord(o, "provenance", {"header", "file", "none"}, in);
+        flat["provenance"] = checkWord(o, "provenance", detail::batchKeyWords("output", "provenance"), in);
     }
     flat["_setup"] = merged;
     return flat;
@@ -955,7 +956,8 @@ auto withTableDefaults(json column, const json& spec, const std::string& field) 
     return column;
 }
 
-/// A copy of a database with other methods in some records: {record: {old method: new method or a method record}}.
+/// A copy of a database with other methods in some records: {record: {old method: new method or a method record}}, or
+/// {record: [methods]} for all the methods of the record (each a method id or a method record).
 auto withReplaced(const Database& database, const json& changes) -> Database
 {
     json document = json::parse(database.toJson(false));
@@ -964,6 +966,17 @@ auto withReplaced(const Database& database, const json& changes) -> Database
         if (!document.contains("substances") || !document["substances"].contains(record.key()))
             fail("replace: the database has no substance " + record.key() + ".");
         auto& methods = document["substances"][record.key()]["methods"];
+        if (record.value().is_array())
+        {
+            if (record.value().empty())
+                fail("replace: the list of methods of " + record.key() + " is empty.");
+            methods = json::array();
+            for (const auto& method : record.value())
+                methods.push_back(method.is_string() ? json{{"method", method}} : method);
+            continue;
+        }
+        if (!record.value().is_object())
+            fail("replace: " + record.key() + " takes {old method: new method} or a list of methods.");
         for (const auto& change : record.value().items())
         {
             const auto at = std::find_if(methods.begin(), methods.end(), [&](const json& m) { return m["method"] == change.key(); });
@@ -1726,6 +1739,11 @@ auto BatchSetup::fromFile(const std::string& path) -> BatchSetup
     return setup;
 }
 
+auto BatchSetup::schema() -> std::string
+{
+    return detail::batchSchema();
+}
+
 auto BatchSetup::catalog() -> std::vector<BatchTemplateInfo>
 {
     std::map<std::string, BatchTemplateInfo> rows;
@@ -2006,8 +2024,10 @@ auto BatchSetup::toYaml() const -> std::string
     return blockText(pimpl->document, 0);
 }
 
-auto BatchSetup::save(const std::string& path) const -> void
+auto BatchSetup::save(const std::string& path, const std::string& summary) const -> void
 {
+    if (summary.find('\n') != std::string::npos)
+        fail("The summary of a setup is one line.");
     // a database is found next to the file: write its path from there
     BatchSetup saved(*this);
     auto& document = saved.pimpl->document;
@@ -2023,6 +2043,8 @@ auto BatchSetup::save(const std::string& path) const -> void
     std::ofstream file(path);
     if (!file)
         fail("Cannot write the file " + path + ".");
+    if (!summary.empty())
+        file << "# " << summary << "\n";
     file << saved.toYaml();
 }
 

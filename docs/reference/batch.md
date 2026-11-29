@@ -5,7 +5,7 @@
 
 # Batch setups
 
-**Related:** [Tutorial 5: Batch calculations](../tutorials/05-batch-calculations.md) · [Tutorial 6: Batch templates](../tutorials/06-batch-templates.md) · [Run a batch calculation](../how-to/make-tables.md) · [Use ThermoBatch](../how-to/use-thermobatch.md) · [Options of the engine](engine-preferences.md) · [Units](units.md)
+**Related:** [Tutorial 5: Batch calculations](../tutorials/05-batch-calculations.md) · [Tutorial 6: Batch templates](../tutorials/06-batch-templates.md) · [Run a batch calculation](../how-to/make-tables.md) · [Use ThermoBatch](../how-to/use-thermobatch.md) · [Options of the engine](engine-preferences.md) · [Units](units.md) · [JSON Schema of a batch setup](batch-schema.md)
 
 A **batch calculation** calculates many records at many conditions at once. Its **setup** has four blocks, plus
 `template`. A block at the top is the default of every result; a result can give its own `engine`, `conditions` or `output`,
@@ -22,6 +22,8 @@ A value that names a concept of the format uses the word of the format (`substan
 
 ## The keys
 
+Every key with its type, allowed words and default is also in the [JSON Schema of a batch setup](batch-schema.md), which editors use to complete and check a setup file.
+
 | Key | Values |
 |---|---|
 | `database` | A file, found next to the setup file. In Python, also a `Database` or an engine. |
@@ -33,10 +35,10 @@ A value that names a concept of the format uses the word of the format (`substan
 | `conditions.points` | `grid` (the default: every T with every P) or `pairs` (the first T with the first P, and so on). |
 | `conditions.vary_first` | The condition that changes from one row to the next: `P` (the default: the rows of one T together) or `T`. |
 | `results[].name`, `description` | The name of the result table, and a text. |
-| `results[].substances`, `reactions` | Symbols, a rule, or a list with rules in it ([Run a batch calculation](../how-to/make-tables.md#4-choose-records-by-a-rule)). A reaction can be an equation. |
+| `results[].substances`, `reactions` | Symbols, a rule, or a list with rules in it ([Rules that choose records](paths-and-rules.md#rules-that-choose-records)). A reaction can be an equation. |
 | `results[].properties` | A name, or `{name, show, unit, digits, number_format, label}`. Substance: `G`, `H`, `S`, `Cp`, `Cv`, `V`, `U`, `A`. Reaction: `logK`, `lnK`, `dG`, `dH`, `dS`, `dCp`, `dCv`, `dV`, `dU`, `dA`. Water: `density`, `Alpha`, `Beta`, `dAldT`, `epsilon`, `bornZ`, `bornY`, `bornQ`, `bornX` and others. The route of a result ([See how a result is calculated](../how-to/see-how-a-result-is-calculated.md)): `contribution:<method>:<property>`, `terms:<method>:<name>`, `variables:<method>:<name>` (value only). |
 | `show` | `value` (the default), `uncertainty`, `ddt`, `ddp`, `status`. |
-| `results[].compare` | A list: `{label, database, replace, engine}`. Each entry gives its own columns: another database, other methods for some records (`replace: {H2O@: {JohnsonNorton91: HelgesonKirkham74}}`), or another engine block. |
+| `results[].compare` | A list: `{label, database, replace, engine}`. Each entry gives its own columns: another database, other methods for some records (`replace: {H2O@: {JohnsonNorton91: HelgesonKirkham74}}` puts one method in place of another; `replace: {H2O@: [WaterHGK84, JohnsonNorton91]}` gives all the methods of the record), or another engine block. An entry with only a `label` is the setup as it is. |
 | `results[].compare_difference` | `true`: for each property, a column with the difference of each entry to the first one. |
 | `output.file`, `file_format` | The file. Its extension says the format, `csv`, `md` or `tex`, unless `file_format` does. |
 | `output.number_format`, `digits` | `floating` (the default), `fixed`, `scientific`, and the decimals: one number, or for each property, `T` and `P`: `{G: 2, S: 3, T: 1}`. |
@@ -54,7 +56,7 @@ setup (the template `blank` has them) is an error that names its paths.
 ## Batch templates
 
 `tf.batch.catalog()` lists them (a row each: `name`, `summary`, `blocks`, `source`; with a name, one row), and
-`python -m thermofun.batch --list` too; `tf.template(name)` gives the setup of one, which prints as
+`python -m thermofun.batch --list` too; `tf.batch.template(name)` gives the setup of one, which prints as
 YAML. Folders of your own go in `THERMOFUN_TEMPLATE_PATH`; a file there with the name of a template of the library replaces it.
 
 | Template | What it makes | You give |
@@ -66,6 +68,7 @@ YAML. Folders of your own go in `THERMOFUN_TEMPLATE_PATH`; a file there with the
 | `logk-grid` | log K on a grid: T down and P across | `reactions` |
 | `logk-saturation` | log K from 0 to 300 °C at the saturation pressure of water | `reactions` |
 | `water-properties` | density, dielectric constant and Born functions of water | nothing |
+| `water-models` | density, dielectric constant and Born function Q of water from two equations of state and four dielectric models, and their difference | nothing |
 | `uncertainties` | G and S with their uncertainties | `substances` |
 | `derivatives` | G with its derivatives by T and P | `substances` |
 | `model-comparison` | V and Cp with two dielectric models, and their difference | `substances` |
@@ -86,7 +89,7 @@ Fragments, with one block only, to combine with a template above:
 | Python | C++ (`ThermoFun/Batch/BatchSetup.h`) | What it does |
 |---|---|---|
 | `tf.batch(setup)`, `tf.batch(template=..., database=..., substances=...)` | `BatchSetup::fromFile`, `fromText`, `fromTemplate`, `run()` | Runs a batch calculation; gives `Results` (C++ `BatchResults`) |
-| `tf.template(name, **keys)` | `BatchSetup::fromTemplate` | The setup of a template, as a `BatchSetup` |
+| `tf.batch.template(name, **keys)` | `BatchSetup::fromTemplate` | The setup of a template, as a `BatchSetup` |
 | `setup.set(path, value)`, `setup.get(path)` | `set(path, json)`, `get(path)` | A value by its path, for example `/results/0/name` |
 | `setup.fill(substances=..., T=..., layout=...)` | `setSubstances`, `setTemperatures`, `setLayout`, ... | Values by name: each result, the conditions, the output |
 | `setup.property`, `add_property`, `remove_property` | `setProperty`, `addProperty`, `removeProperty`, `changeProperty` | A property entry |
@@ -107,7 +110,7 @@ Fragments, with one block only, to combine with a template above:
 | `setTemperatureIncrement(first, last, step)`, `setPressureIncrement(first, last, step)` | A grid of T and P. |
 | `setSolventSymbol(symbol)` | The water record. |
 | `setBatchPreferences(preferences)` | The options below. |
-| `selectSubstances(rule)`, `selectReactions(rule)` | The symbols that a rule chooses: see [Run a batch calculation](../how-to/make-tables.md#4-choose-records-by-a-rule). |
+| `selectSubstances(rule)`, `selectReactions(rule)` | The symbols that a rule chooses: see [Rules that choose records](paths-and-rules.md#rules-that-choose-records). |
 | `provenance()` | What the results depend on, as lines of text. |
 
 `tf.availablePropertiesSubstance()` and `tf.availablePropertiesReaction()` list the properties and their units.

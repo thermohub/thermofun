@@ -17,7 +17,7 @@ before calculating. A route prints in full as YAML.
 |---|---|
 | `symbol`, `kind` | The record; `substance` or `reaction`. |
 | `T`, `P` | The point, P as used (the saturation pressure for P = 0); none in `engine.route`. |
-| `by` | Where the values come from: `methods` (the methods of the record), `reaction` (its defining reaction), `reactants` (a reaction from its species), `water` (the equation of state of water), `reference` (the values of the record), `hydrogen_ion` (0 by convention), `hydrogen_electrode` (the electron, from 1/2 H2(g)). |
+| `by` | Where the values come from, which decides what the rest of the route holds: `methods` (the methods of the record, listed in `methods[]`; also the equation of state of water), `reaction` (its defining reaction, in `needs`), `reactants` (a reaction from its species, in `needs`), `reference` (the values of the record), `hydrogen_ion` (0 by convention), `hydrogen_electrode` (the electron, from 1/2 H2(g)). |
 | `contribution` | What the source gives, if it is not the methods: the defining reaction, the reactants, the values of the record, the hydrogen electrode. |
 | `methods[]` | `method`, `implementation`, `region` (water and dielectric methods: the region of the method used), `contribution` (what the method adds to, or replaces in, G, H, S, Cp, V), `terms`, `variables`. |
 | `needs[]` | `role` (`solvent`, `defining_reaction`, `reactant`), `coefficient`, `route` (the route of that record). |

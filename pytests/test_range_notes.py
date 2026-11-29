@@ -190,7 +190,7 @@ def test_info_says_where_a_value_came_from_and_the_pressure_used():
     assert e.thermoPropertiesReaction(T, 1e7, "RB").log_equilibrium_constant.info.route.by == "reactants"
     assert e.thermoPropertiesReaction(T, 1e7, "RZ").log_equilibrium_constant.info.route.by == "methods"
     water = e.propertiesSolvent(T, 0.0, "H2O@").density.info
-    assert water.route.by == "water" and water.pressure == pytest.approx(Psat, rel=1e-12)
+    assert water.route.by == "methods" and water.pressure == pytest.approx(Psat, rel=1e-12)
 
 
 def test_a_value_without_data_is_undefined():

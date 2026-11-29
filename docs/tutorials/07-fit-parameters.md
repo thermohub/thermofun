@@ -14,7 +14,7 @@ kernelspec:
 
 # 7. Fit parameters
 
-This page is the Jupyter notebook [`07-fit-parameters.ipynb`](https://github.com/thermohub/thermofun-jupyter/blob/dev-v2/thermofun-basics/07-fit-parameters.ipynb) of [thermofun-jupyter](https://github.com/thermohub/thermofun-jupyter/tree/dev-v2/thermofun-basics), which also has the data files it reads: download them into one folder to run it.
+This page is the Jupyter notebook [`07-fit-parameters.ipynb`](https://github.com/thermohub/thermofun-jupyter/blob/dev-v2/thermofun-basics/07-fit-parameters.ipynb) of [thermofun-jupyter](https://github.com/thermohub/thermofun-jupyter/tree/dev-v2/thermofun-basics). [Run it on binder](https://mybinder.org/v2/gh/thermohub/thermofun-jupyter/dev-v2?labpath=thermofun-basics%2F07-fit-parameters.ipynb) in your browser, with nothing to install, or download the notebook and the data files it reads into one folder.
 
 You learn to fit a parameter of a mineral to measured heat capacities.
 
