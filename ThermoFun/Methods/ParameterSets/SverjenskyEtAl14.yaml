@@ -1,4 +1,4 @@
-thermohub: 2.0.0-draft.1
+thermohub: 2.0
 parameter_sets:
   SverjenskyEtAl14_constants_v1:
     method: SverjenskyEtAl14

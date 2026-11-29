@@ -309,7 +309,7 @@ public:
     /// @param readable as for toJson
     auto saveDataset(const std::string& folder, bool yaml = false, bool readable = true) const -> void;
 
-    /// The version of the v2 format that this ThermoFun writes, for example "2.0.0-draft.1": the value of the key `thermohub`.
+    /// The version of the v2 format that this ThermoFun writes, for example "2.0": the value of the key `thermohub`.
     static auto formatVersion() -> std::string;
 
     /// The size of the database and its substances by class and aggregate state.

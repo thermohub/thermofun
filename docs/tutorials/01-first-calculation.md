@@ -14,7 +14,7 @@ kernelspec:
 
 # 1. Your first calculation
 
-This page is the Jupyter notebook [`01-first-calculation.ipynb`](https://github.com/thermohub/thermofun-jupyter/blob/dev-v2/thermofun-basics/01-first-calculation.ipynb) of [thermofun-jupyter](https://github.com/thermohub/thermofun-jupyter/tree/dev-v2/thermofun-basics). [Run it on binder](https://mybinder.org/v2/gh/thermohub/thermofun-jupyter/dev-v2?labpath=thermofun-basics%2F01-first-calculation.ipynb) in your browser, with nothing to install, or download the notebook and the data files it reads into one folder.
+This page is the Jupyter notebook [`01-first-calculation.ipynb`](https://github.com/thermohub/thermofun-jupyter/blob/master/thermofun-basics/01-first-calculation.ipynb) of [thermofun-jupyter](https://github.com/thermohub/thermofun-jupyter/tree/master/thermofun-basics). [Run it on binder](https://mybinder.org/v2/gh/thermohub/thermofun-jupyter/master?labpath=thermofun-basics%2F01-first-calculation.ipynb) in your browser, with nothing to install, or download the notebook and the data files it reads into one folder.
 
 You learn to calculate a substance, a reaction and water, and to read a result.
 

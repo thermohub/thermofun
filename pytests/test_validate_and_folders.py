@@ -13,7 +13,7 @@ import thermofun as tf
 from test_v2_writer import BUNDLED, compare
 from test_v2_yaml import yaml_text
 
-HEAD = {"thermohub": "2.0.0-draft.1"}
+HEAD = {"thermohub": "2.0"}
 V2 = pathlib.Path("pytests/data/v2").resolve()
 
 

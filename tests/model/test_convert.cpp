@@ -94,7 +94,7 @@ void testDatasetFolder()
 
     // the record files have no dataset block, so they do not replace the dataset of thermodataset.json: its name and a
     // convention other than the default stay
-    const Database nea(R"({"thermohub": "2.0.0-draft.1", "thermodataset": {"symbol": "t", "name": "test",
+    const Database nea(R"({"thermohub": "2.0", "thermodataset": {"symbol": "t", "name": "test",
         "energy_reference": {"water": "codata_1989"}}, "elements": {"O": {"number": 8, "class": "element"}}})");
     const auto neaFolder = scratch("nea");
     nea.saveDataset(neaFolder.string());
@@ -109,7 +109,7 @@ void testDatasetFolder()
     std::filesystem::remove_all(neaFolder);
 
     // a character that a file name cannot have is one "_", also one of several UTF-8 bytes
-    const Database odd(R"({"thermohub": "2.0.0-draft.1", "elements": {"A/é": {"number": 1, "class": "element"}}})");
+    const Database odd(R"({"thermohub": "2.0", "elements": {"A/é": {"number": 1, "class": "element"}}})");
     const auto yaml = scratch("odd");
     odd.saveDataset(yaml.string(), true);
     CHECK(std::filesystem::exists(yaml / "elements" / "A__.yaml"));

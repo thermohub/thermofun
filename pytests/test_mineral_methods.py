@@ -146,7 +146,7 @@ def birch_murnaghan_volume(P, V0, K, Kp):
 @pytest.mark.parametrize("implementation", ["", "gems"])
 def test_birch_murnaghan_volume_is_that_of_the_equation(implementation):
     V0, K, Kp = 2.558e-5, 2.52e11, 4.3
-    record = f"""thermohub: 2.0.0-draft.1
+    record = f"""thermohub: 2.0
 substances:
   Co:
     formula: Al2O3

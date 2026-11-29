@@ -148,7 +148,7 @@ def test_after_a_cycle_the_engine_still_works():
 
 def loop_of_one():
     # Z comes only from R3, and R3 has its own method
-    return {"thermohub": "2.0.0-draft.1",
+    return {"thermohub": "2.0",
             "substances": {"Y": {"formula": "Ca", "class": "component", "standard_state_properties": {"G": -1000.0, "H": -900.0, "S": 10.0, "Cp": 10.0, "V": 1e-5}},
                            "Z": {"formula": "Ca", "class": "component", "defining_reaction": "R3"}},
             "reactions": {"R3": {"equation": "Y = Z", "reaction_properties": {"logK": 1.0}, "methods": [{"method": "LogKConstant"}]}}}

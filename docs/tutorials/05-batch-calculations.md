@@ -14,7 +14,7 @@ kernelspec:
 
 # 5. Batch calculations
 
-This page is the Jupyter notebook [`05-batch-calculations.ipynb`](https://github.com/thermohub/thermofun-jupyter/blob/dev-v2/thermofun-basics/05-batch-calculations.ipynb) of [thermofun-jupyter](https://github.com/thermohub/thermofun-jupyter/tree/dev-v2/thermofun-basics). [Run it on binder](https://mybinder.org/v2/gh/thermohub/thermofun-jupyter/dev-v2?labpath=thermofun-basics%2F05-batch-calculations.ipynb) in your browser, with nothing to install, or download the notebook and the data files it reads into one folder.
+This page is the Jupyter notebook [`05-batch-calculations.ipynb`](https://github.com/thermohub/thermofun-jupyter/blob/master/thermofun-basics/05-batch-calculations.ipynb) of [thermofun-jupyter](https://github.com/thermohub/thermofun-jupyter/tree/master/thermofun-basics). [Run it on binder](https://mybinder.org/v2/gh/thermohub/thermofun-jupyter/master?labpath=thermofun-basics%2F05-batch-calculations.ipynb) in your browser, with nothing to install, or download the notebook and the data files it reads into one folder.
 
 You learn to calculate many records at many temperatures and pressures at once, to write the results with your units, digits and layout, and to compare two models and two databases.
 

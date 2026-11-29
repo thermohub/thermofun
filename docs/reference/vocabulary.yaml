@@ -232,7 +232,7 @@ glossary:
       source: ThermoFun
       see: ["reference/how-methods-combine.md|How methods combine"]
     - word: Legacy format
-      meaning: The JSON format before version 1.0, with keys such as `sm_gibbs_energy` and `TPMethods`.
+      meaning: The JSON format before version 2.0, with keys such as `sm_gibbs_energy` and `TPMethods`.
       source: ThermoFun
       see: ["reference/legacy-format.md|The legacy format"]
     - word: Method
@@ -342,7 +342,7 @@ glossary:
       autolink: false   # an ordinary word in running text too: linked only where written as a link
       see: ["reference/routes.md|Routes"]
     - word: v2 format
-      meaning: The format since version 1.0, in YAML or JSON, with the key `thermohub`.
+      meaning: The format since version 2.0, in YAML or JSON, with the key `thermohub`.
       source: ThermoFun
       see: ["schema:document", "reference/format-v2.md|The v2 format"]
     - word: Variables

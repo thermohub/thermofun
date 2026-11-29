@@ -20,7 +20,7 @@ Every key that a file can have is in the [JSON Schema](../reference/format-v2-sc
 to have the keys completed and checked as you type. In VS Code with the YAML extension, make this the first line of the file:
 
 ```text
-# yaml-language-server: $schema=https://raw.githubusercontent.com/thermohub/thermofun/v2/ThermoFun/IO/V2/thermohub.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/thermohub/thermofun/master/ThermoFun/IO/V2/thermohub.schema.json
 ```
 
 ## 1. How the data is arranged
@@ -160,7 +160,7 @@ Write this file:
 
 <!-- file: small.yaml -->
 ```yaml
-thermohub: 2.0.0-draft.1
+thermohub: 2.0
 substances:
   Corundum:
     formula: Al2O3
@@ -248,7 +248,7 @@ or in a method. The inner block replaces the outer block for the same dimension.
 
 <!-- file: units.yaml -->
 ```yaml
-thermohub: 2.0.0-draft.1
+thermohub: 2.0
 units: {energy: cal}                 # G, H in cal/mol and S, Cp in cal/(mol K) in all this file
 substances:
   Lime:
@@ -335,7 +335,7 @@ Give only one of `parameters`, `segments` and `table`.
 
 <!-- file: mineral.yaml -->
 ```yaml
-thermohub: 2.0.0-draft.1
+thermohub: 2.0
 substances:
   Quartz:
     formula: SiO2
@@ -369,7 +369,7 @@ gives. Parameter values are usually in cal and bar, so give a `units` block in t
 
 <!-- file: aqueous.yaml -->
 ```yaml
-thermohub: 2.0.0-draft.1
+thermohub: 2.0
 substances:
   H2O@:
     formula: H2O@
@@ -432,9 +432,9 @@ energy reference, and the electron from the standard hydrogen electrode: 1/2 of 
 are not used (`validate` warns for H+, `CNV-007`). To give your own values of H+ and e-, declare `energy_reference: {ions: none}` in the record or the dataset.
 
 ```python
-hydrogen = tf.Database("thermohub: 2.0.0-draft.1\nsubstances:\n  H+: {formula: H+, class: aqueous_solute, aggregate_state: aqueous}\n")
+hydrogen = tf.Database("thermohub: 2.0\nsubstances:\n  H+: {formula: H+, class: aqueous_solute, aggregate_state: aqueous}\n")
 print(tf.ThermoEngine(hydrogen).thermoPropertiesSubstance(400.0, 1e6, "H+").gibbs_energy.val)
-other = tf.Database("""thermohub: 2.0.0-draft.1
+other = tf.Database("""thermohub: 2.0
 substances:
   H+:
     formula: H+
@@ -477,7 +477,7 @@ With `False` and `True`, G stays G(T, Pr), the standard state. H and S keep the 
 
 <!-- file: gas.yaml -->
 ```yaml
-thermohub: 2.0.0-draft.1
+thermohub: 2.0
 substances:
   CO2:
     formula: CO2
@@ -535,7 +535,7 @@ The catalog says for each method if it depends on T, P or both: `tf.methods.cata
 
 <!-- file: defined.yaml -->
 ```yaml
-thermohub: 2.0.0-draft.1
+thermohub: 2.0
 substances:
   A:
     formula: Ca
@@ -583,7 +583,7 @@ assert b.route.by == "reaction"
 
 <!-- file: table.yaml -->
 ```yaml
-thermohub: 2.0.0-draft.1
+thermohub: 2.0
 substances:
   T:
     formula: Ca
@@ -635,7 +635,7 @@ pressure correction, also if it gives `dV`.**
 
 <!-- file: reaction.yaml -->
 ```yaml
-thermohub: 2.0.0-draft.1
+thermohub: 2.0
 reactions:
   fixed:
     equation: A = B
@@ -676,7 +676,7 @@ must be in the database.
 
 <!-- file: dataset.yaml -->
 ```yaml
-thermohub: 2.0.0-draft.1
+thermohub: 2.0
 thermodataset:
   symbol: my-data
   name: My dataset
@@ -733,7 +733,7 @@ value in the file replaces a value in a file that it includes.
 
 <!-- file: part.yaml -->
 ```yaml
-thermohub: 2.0.0-draft.1
+thermohub: 2.0
 substances:
   First:
     formula: Ca
@@ -742,7 +742,7 @@ substances:
 
 <!-- file: main.yaml -->
 ```yaml
-thermohub: 2.0.0-draft.1
+thermohub: 2.0
 include: [part.yaml]
 substances:
   Second:
@@ -789,7 +789,7 @@ values, and `matrix` is their covariance in SI units.
 
 <!-- file: covariance.yaml -->
 ```yaml
-thermohub: 2.0.0-draft.1
+thermohub: 2.0
 substances:
   X:
     formula: Ca
@@ -925,7 +925,7 @@ A reaction and a substance can define each other. If a reaction with `reactants`
 
 ## 11. Use the old setters
 
-Old programs can still build records with setters. These calls are deprecated in version 1.0. New data must use a file.
+Old programs can still build records with setters. These calls are deprecated in version 2.0. New data must use a file.
 
 ```python
 s = tf.Substance()
@@ -958,7 +958,7 @@ Warnings go to the log and to `loadDiagnostics()`.
 
 <!-- file: problem.yaml -->
 ```yaml
-thermohub: 2.0.0-draft.1
+thermohub: 2.0
 substances:
   A:
     formula: Ca
@@ -994,7 +994,7 @@ A load cannot see some problems, because a record can come from another file. `d
 defining reactions, a missing parameter, a covariance matrix that is wrong.
 
 ```python
-checked = tf.Database("thermohub: 2.0.0-draft.1\nsubstances:\n  A: {defining_reaction: nothing, standard_state_properties: {G: 1}}\n").validate()
+checked = tf.Database("thermohub: 2.0\nsubstances:\n  A: {defining_reaction: nothing, standard_state_properties: {G: 1}}\n").validate()
 ```
 
 <!-- check

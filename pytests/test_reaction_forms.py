@@ -31,7 +31,7 @@ def method(form, expression=None, parameters=None):
 
 
 def reaction(definition, values=None, properties=None):
-    doc = {"thermohub": "2.0.0-draft.1", "methods": {"M": definition},
+    doc = {"thermohub": "2.0", "methods": {"M": definition},
            "substances": {"Y": {"formula": "Ca", "class": "component", "standard_state_properties": {"G": -1000.0, "H": -900.0, "S": 10.0, "Cp": 10.0, "V": 1e-5}},
                           "Z": {"formula": "Ca", "class": "component", "defining_reaction": "R"}},
            "reactions": {"R": {"equation": "Y = Z", "reaction_properties": properties or {}, "methods": [{"method": "M", "parameters": values or {}}]}}}

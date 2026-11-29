@@ -147,7 +147,7 @@ JSON Schema
   *Source:* JSON Schema 2020-12. *See:* [The JSON Schema of the v2 format](reference/format-v2-schema.md)
 
 Legacy format
-  The JSON format before version 1.0, with keys such as `sm_gibbs_energy` and `TPMethods`.
+  The JSON format before version 2.0, with keys such as `sm_gibbs_energy` and `TPMethods`.
 
   *Source:* ThermoFun. *See:* [The legacy format](reference/legacy-format.md)
 
@@ -282,7 +282,7 @@ Terms
   *Source:* ThermoFun. *See:* [Routes](reference/routes.md)
 
 v2 format
-  The format since version 1.0, in YAML or JSON, with the key `thermohub`.
+  The format since version 2.0, in YAML or JSON, with the key `thermohub`.
 
   *Source:* ThermoFun. *See:* [`document`](reference/format-v2-schema.md#document) · [The v2 format](reference/format-v2.md)
 

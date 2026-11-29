@@ -14,7 +14,7 @@ import pytest
 import thermofun as tf
 
 V2 = "pytests/data/v2/"
-HEADER = "thermohub: 2.0.0-draft.1\n"
+HEADER = "thermohub: 2.0\n"
 
 
 def to_yaml(node, indent=0):
@@ -122,7 +122,7 @@ def test_a_diagnostic_of_a_yaml_file_has_its_line_and_column(tmp_path):
 
 def test_a_diagnostic_of_a_json_file_has_its_line_too(tmp_path):
     target = tmp_path / "data.json"
-    target.write_text('{"thermohub": "2.0.0-draft.1",\n "substances": {\n  "A": {\n   "aggregate_state": "crystall",\n   "standard_state_properties": {"G": 1}}}}\n')
+    target.write_text('{"thermohub": "2.0",\n "substances": {\n  "A": {\n   "aggregate_state": "crystall",\n   "standard_state_properties": {"G": 1}}}}\n')
     found = [d for d in tf.Database(str(target)).loadDiagnostics().all() if d.code == "V2-VOC-001"]
     assert found[0].line == 4
 
@@ -276,3 +276,13 @@ def test_a_json_file_that_is_no_database_is_refused_not_a_crash():
     done = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=120)
     assert done.returncode == 0, done.stderr[-500:]
     assert "refused: True" in done.stdout
+
+
+def test_the_format_is_2_0_and_a_draft_file_still_reads(tmp_path):
+    assert tf.Database.formatVersion() == "2.0"
+    draft = tmp_path / "draft.yaml"
+    draft.write_text("thermohub: 2.0.0-draft.1\nsubstances:\n  A: {formula: Ca, standard_state_properties: {G: -1.0}}\n")
+    database = tf.Database(str(draft))
+    assert database.getSubstance("A").formula() == "Ca"
+    database.save(str(tmp_path / "out.yaml"))
+    assert (tmp_path / "out.yaml").read_text().startswith("thermohub: \"2.0\"\n")   # quoted: text, as the schema prefers

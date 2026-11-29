@@ -1,4 +1,4 @@
-thermohub: 2.0.0-draft.1
+thermohub: 2.0
 parameter_sets:
   WaterZhangDuan05_constants_v1:
     method: WaterZhangDuan05

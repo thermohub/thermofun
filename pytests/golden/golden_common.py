@@ -166,8 +166,8 @@ def scalar(x, factor=1.0):
 
 
 def unit_factor(prop):
-    """The references keep V in J/bar. A library that gives V in m3/mol (thermofun.volume_unit, since 1.0) is scaled to it,
-    so the references and a baseline build of before 1.0 compare with it."""
+    """The references keep V in J/bar. A library that gives V in m3/mol (thermofun.volume_unit, since 2.0) is scaled to it,
+    so the references and a baseline build of before 2.0 compare with it."""
     import thermofun as tf
     if prop in ("volume", "reaction_volume") and getattr(tf, "volume_unit", "J/bar") == "m3/mol":
         return 1e5

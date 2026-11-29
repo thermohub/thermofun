@@ -17,7 +17,7 @@ G0, H0, S0, CP0, V0 = -856288.0, -910700.0, 41.46, 44.6, 2.269e-5
 
 
 def engine(methods, extra=""):
-    text = "\n".join(["thermohub: 2.0.0-draft.1", "substances:", "  X:", "    formula: SiO2", "    class: component",
+    text = "\n".join(["thermohub: 2.0", "substances:", "  X:", "    formula: SiO2", "    class: component",
                       "    aggregate_state: " + ("gas" if "IdealGas" in methods else "crystal"),
                       "    standard_state_properties: {G: %r, H: %r, S: %r, Cp: %r, V: %r}" % (G0, H0, S0, CP0, V0),
                       "    methods:"] + ["      - " + m for m in methods]) + "\n" + extra

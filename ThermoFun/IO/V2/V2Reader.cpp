@@ -101,14 +101,23 @@ auto readScope(Context& c, const json& node, const UnitScope* parent, const std:
     return scope;
 }
 
+/// The version of the format: text, or a number (YAML reads `thermohub: 2.0` as the number 2.0); empty if there is none
+auto formatVersionOf(const json& root) -> std::string
+{
+    if (!root.contains("thermohub"))
+        return "";
+    const auto& v = root["thermohub"];
+    return v.is_string() ? v.get<std::string>() : v.is_number() ? v.dump() : "";
+}
+
 void versionCheck(Context& c, const json& root)
 {
-    if (!root.contains("thermohub") || !root["thermohub"].is_string())
+    if (formatVersionOf(root).empty())
     {
         report(c, Severity::Error, "V2-VER-003", "", "/", "The file has no key thermohub with the version of the format.");
         return;
     }
-    const std::string version = root["thermohub"].get<std::string>();
+    const std::string version = formatVersionOf(root);
     const int major = std::atoi(version.c_str());
     if (major != 2)
     {
@@ -163,7 +172,7 @@ auto readDocument(const json& root, Diagnostics& diagnostics, const std::string&
         doc.info = readDataset(c, root["thermodataset"], fileScope);
         doc.has_dataset = true;
     }
-    doc.info.schema_version = root.contains("thermohub") && root["thermohub"].is_string() ? root["thermohub"].get<std::string>() : "";
+    doc.info.schema_version = formatVersionOf(root);
     c.dataset = &doc.info;
     if (root.contains("methods") && root["methods"].is_object())
         for (const auto& item : root["methods"].items())

@@ -1,5 +1,5 @@
 # A database file: the dataset and one substance. Add more records in the same way. All values in SI.
-thermohub: 2.0.0-draft.1
+thermohub: 2.0
 thermodataset:
   symbol: <short name of the dataset>
   name: <name of the dataset>

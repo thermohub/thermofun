@@ -7,7 +7,7 @@ Generated. Do not edit by hand: run `python -m thermofun.docs generate docs/refe
 The schema is `ThermoFun/Batch/batch.schema.json` (JSON Schema 2020-12), and `tf.batch.schema()` gives it. ThermoFun checks a setup with the same table of keys: a key that is not here is an error that names the nearest key. A word in **bold** is the default. To have the keys completed and checked in VS Code with the YAML extension, make this the first line of a setup file:
 
 ```text
-# yaml-language-server: $schema=https://raw.githubusercontent.com/thermohub/thermofun/v2/ThermoFun/Batch/batch.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/thermohub/thermofun/master/ThermoFun/Batch/batch.schema.json
 ```
 
 ## setup

@@ -5,10 +5,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-11-29
+
 "Review Xn" names a finding of the external review of the v2 branch (November 2026); the entry says what it was.
 
 ### Changed, read before you update
 
+- **The format is 2.0** (`thermohub: 2.0`, was `2.0.0-draft.1`), frozen with its JSON Schema. Files with `2.0.0-draft.1` or any
+  2.x still read; in YAML the version may be written as a number (`thermohub: 2.0`).
 - **Python keyword arguments of the engine: `T`, `P`, `symbol`** (were `temperature`, `pressure`, `symbol`; decision 0030, step 6).
   The calls by object keep `substance`, `reaction`, `solvent`. `appendData(filename)` (was `record_json_string`).
   `consistencyReport(T, P, options)` takes T and P as lists or single numbers (was a list of (T, P) pairs). C++ string arguments
@@ -38,7 +42,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   change its factor: J/bar to cm3/mol was 10, m3/mol to cm3/mol is 1e6. C++: `THERMOFUN_VOLUME_SI` is defined in
   `ThermoEngine.h`; Python: `thermofun.volume_unit == "m3/mol"`. `ThermoBatch` and the tables give m3/mol unless another
   unit is asked for (J/bar and cm3/mol still work).
-- **Gases:** G of a gas with a fluid method or `IdealGas` has `RT ln(P/Pr)` and `RT ln(phi)` by default, on every path (defaults `apply_pressure_correction_to_gas_props = true`, `cancel_fugacity_coefficient_in_gas_props = false`; before: `false` and `true`). A consumer that adds these terms itself counts them twice with the defaults: for example +26 to +30 kJ/mol for CH4, CO, CO2 and H2 at 473.15 K and 1 kbar. Call `EnginePreferences::useStandardStateOfGases()` to keep the old values. GEMS3K releases before this change must not be used with ThermoFun 1.0.
+- **Gases:** G of a gas with a fluid method or `IdealGas` has `RT ln(P/Pr)` and `RT ln(phi)` by default, on every path (defaults `apply_pressure_correction_to_gas_props = true`, `cancel_fugacity_coefficient_in_gas_props = false`; before: `false` and `true`). A consumer that adds these terms itself counts them twice with the defaults: for example +26 to +30 kJ/mol for CH4, CO, CO2 and H2 at 473.15 K and 1 kbar. Call `EnginePreferences::useStandardStateOfGases()` to keep the old values. GEMS3K releases before this change must not be used with ThermoFun 2.0.
 - **A substance defined by a reaction that does not change with P, with its own pressure method** (for example
   `ConstantVolume`): the other species of the reaction are taken at max(Pr, Psat, P at which water has 420 kg/m3).
   Above the critical temperature of water they were at P, and the pressure came in twice (dG/dP was V of the record plus
@@ -64,7 +68,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   stays, always True.
 - **The installed CMake package finds its targets from its own folder**, also when spdlog is in another prefix (review B3).
 - **The namespace of the model is `ThermoFun::model`** (was `ThermoFun::v2`, a name tied to a version of the file
-  format). `ThermoFun.h` keeps `ThermoFun::v2` as an alias until 2.0 (review Q5).
+  format). `ThermoFun.h` keeps `ThermoFun::v2` as an alias until 3.0 (review Q5).
 - **Only the public headers are installed** (45 of 144): ThermoEngine, Database, Substance, Reaction, Element,
   ThermoBatch, Tables, the records (`Model/`), Diagnostics, the method catalog and Evaluate, and what they include
   (`ThermoFun/PublicHeaders.cmake`, checked in CI by `tests/layers/public_headers.py`). Include `ThermoFun/ThermoFun.h`
@@ -262,7 +266,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `ThermoEngine::setConventions` (C++ and Python). In Python, `engine.preferences` and `engine.conventions`
   can be assigned as a whole.
 - `Database::revision`: a number that changes with each change of the records.
-- `EnginePreferences::useStandardStateOfGases()` (C++ and Python): G(T, Pr) for a gas, the defaults before 1.0, in one call.
+- `EnginePreferences::useStandardStateOfGases()` (C++ and Python): G(T, Pr) for a gas, the defaults before 2.0, in one call.
 - `Methods/ParameterSets/DataPressure.yaml` (`rho_min`) and `SolventMethod::pressureAtDensity`.
 - `Status.outofbounds` in Python.
 - The JSON Schema of format 2.0, `ThermoFun/IO/V2/thermohub.schema.json` (installed), made by `python -m thermofun.schema`
@@ -272,7 +276,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   as the enthalpy of formation at 298.15 K). The conventions page states it, and the approximation of
   `gibbs_helmholtz_formation`.
 - `SoluteHP98` has two implementations: `consistent` (the default; S, H and Cp are the exact derivatives of G) and
-  `published` (the formulas of Holland and Powell 1998, as ThermoFun had them before 1.0). G and V are the same in both.
+  `published` (the formulas of Holland and Powell 1998, as ThermoFun had them before 2.0). G and V are the same in both.
   Choose with `implementation` on the method of a record, or `method_implementation` of the engine.
 - `ThermoEngine::saturationPressure(T)` (C++ and Python): the pressure that P = 0 means, so Python can read it.
 

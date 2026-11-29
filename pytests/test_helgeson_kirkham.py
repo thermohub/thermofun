@@ -54,7 +54,7 @@ def al3(dielectric):
     ion = {"formula": "Al+3", "charge": 3, "class": "aqueous_solute", "aggregate_state": "aqueous",
            "standard_state_properties": {"G": -481160.0, "H": -527184.0, "S": -74.9, "Cp": -134.5, "V": -4.44e-5},
            "methods": [{"method": "HKF88", "implementation": "reaktoro", "parameters": parameters}]}
-    doc = {"thermohub": "2.0.0-draft.1", "substances": {"H2O@": water, "Al+3": ion}}
+    doc = {"thermohub": "2.0", "substances": {"H2O@": water, "Al+3": ion}}
     return tf.ThermoEngine(tf.Database(json.dumps(doc))).thermoPropertiesSubstance(298.15, 1e5, "Al+3")
 
 

@@ -156,7 +156,7 @@ def test_covariance_blocks():
 
 
 def test_a_diagnostic_has_the_path_of_the_value():
-    db = tf.Database(json.dumps({"thermohub": "2.0.0-draft.1",
+    db = tf.Database(json.dumps({"thermohub": "2.0",
                                  "substances": {"X": one_substance(aggregate_state="crystall", symbol="X")}}))
     found = [d for d in db.loadDiagnostics().all() if d.code == "V2-VOC-001"]
     assert found and found[0].record == "X" and found[0].path == "/substances/X/aggregate_state"

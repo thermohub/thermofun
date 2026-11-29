@@ -1,5 +1,5 @@
 # A small database, written by hand. The values of Na+, Cl- and water are those of aq17; halite is from Robie and Hemingway (1995).
-thermohub: 2.0.0-draft.1
+thermohub: 2.0
 thermodataset:
   symbol: minimal
   name: Water, Na+, Cl- and halite

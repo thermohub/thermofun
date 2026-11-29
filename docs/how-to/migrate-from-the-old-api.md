@@ -5,13 +5,13 @@
 
 # Migrate from the old API
 
-**You need:** code that uses ThermoFun before version 1.0.
+**You need:** code that uses ThermoFun before version 2.0.
 
 Calculations do not change their names: `ThermoEngine`, `ThermoBatch`, `thermoPropertiesSubstance` and the other calls stay as they are.
 
 ## Gases: G has new terms by default
 
-**Warning:** from version 1.0, G of a gas with a fluid method or `IdealGas` has `RT ln(P/Pr)` and `RT ln(phi)` by default, on every path. Before 1.0 the default was G(T, Pr). A code that adds these terms itself, such as GEMS, counts them twice if it keeps the defaults, and no error tells it.
+**Warning:** from version 2.0, G of a gas with a fluid method or `IdealGas` has `RT ln(P/Pr)` and `RT ln(phi)` by default, on every path. Before 2.0 the default was G(T, Pr). A code that adds these terms itself, such as GEMS, counts them twice if it keeps the defaults, and no error tells it.
 
 The change is large at high pressure. aq17 at 473.15 K and 1 kbar: CH4 +28.9 kJ/mol, CO +29.6, CO2 +26.5, H2 +29.1. `RT ln(P/Pr)` alone is 27.2 kJ/mol.
 
@@ -20,7 +20,7 @@ To keep the old values, call `useStandardStateOfGases()` on the preferences of t
 ```python
 import thermofun as tf
 
-preferences = tf.EnginePreferences().useStandardStateOfGases()  # G(T, Pr) for a gas, as before 1.0
+preferences = tf.EnginePreferences().useStandardStateOfGases()  # G(T, Pr) for a gas, as before 2.0
 print(preferences.apply_pressure_correction_to_gas_props)
 print(preferences.cancel_fugacity_coefficient_in_gas_props)
 ```
@@ -43,7 +43,7 @@ In C++: `engine.preferences().useStandardStateOfGases();`.
 
 ## Volumes are in m3/mol
 
-**Warning:** from version 1.0, `volume` and `reaction_volume` are in m3/mol, SI as the pressure in Pa, so dG/dP = V. Before 1.0 they were in J/bar. 1 J/bar is 1e-5 m3/mol, so a value is 100000 times smaller, and a code that converted it with a factor gets wrong numbers without an error. For cm3/mol: multiply by 1e6 (it was 10).
+**Warning:** from version 2.0, `volume` and `reaction_volume` are in m3/mol, SI as the pressure in Pa, so dG/dP = V. Before 2.0 they were in J/bar. 1 J/bar is 1e-5 m3/mol, so a value is 100000 times smaller, and a code that converted it with a factor gets wrong numbers without an error. For cm3/mol: multiply by 1e6 (it was 10).
 
 ```python
 import thermofun as tf
@@ -59,11 +59,11 @@ m3/mol
 
 <!-- check
 ```python
-assert tf.volume_unit == "m3/mol"   # absent before 1.0: the volumes were in J/bar
+assert tf.volume_unit == "m3/mol"   # absent before 2.0: the volumes were in J/bar
 ```
 -->
 
-In C++, `THERMOFUN_VOLUME_SI` is defined from 1.0 on. `ThermoBatch` gives m3/mol unless you ask for another unit, for example `batch.setPropertiesUnits(["volume"], ["J/bar"])`.
+In C++, `THERMOFUN_VOLUME_SI` is defined from 2.0 on. `ThermoBatch` gives m3/mol unless you ask for another unit, for example `batch.setPropertiesUnits(["volume"], ["J/bar"])`.
 
 ## Results that change
 
@@ -115,11 +115,11 @@ Each row is a change of a result for the same data. The [CHANGELOG](../../CHANGE
 
 ## Calls that have a new form
 
-The old calls still work, through `Compat/`. They will go in version 2.0.
+The old calls still work, through `Compat/`. They will go in version 3.0.
 
 | Old call | New form |
 |---|---|
-| `ThermoFun::v2::...` in C++ | `ThermoFun::model::...`; the old name is an alias until 2.0 |
+| `ThermoFun::v2::...` in C++ | `ThermoFun::model::...`; the old name is an alias until 3.0 |
 | An include of a header other than `ThermoFun/ThermoFun.h` | `#include <ThermoFun/ThermoFun.h>`: only the public headers are installed |
 | `setMethodGenEoS`, `setMethod_T`, `setMethod_P` | The `methods` list of a record |
 | `setThermoParameters`, `thermoParameters` | The `parameters` of a method, by name |

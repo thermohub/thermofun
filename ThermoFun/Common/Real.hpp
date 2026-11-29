@@ -34,7 +34,7 @@ namespace Reaktoro_ {
 
 using real = autodiff::real;
 
-/// Always true since 1.0: ThermoFun is always built with autodiff (the option TFUN_USE_AUTODIFF is gone)
+/// Always true since 2.0: ThermoFun is always built with autodiff (the option TFUN_USE_AUTODIFF is gone)
 inline constexpr bool kWithAutodiff = true;
 
 } // namespace Reaktoro_

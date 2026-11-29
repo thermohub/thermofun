@@ -1,6 +1,6 @@
 {
  "$schema": "https://json-schema.org/draft/2020-12/schema",
- "$id": "https://raw.githubusercontent.com/thermohub/thermofun/v2/ThermoFun/Batch/batch.schema.json",
+ "$id": "https://raw.githubusercontent.com/thermohub/thermofun/master/ThermoFun/Batch/batch.schema.json",
  "title": "ThermoFun batch setup",
  "type": "object",
  "description": "A batch setup: with what to calculate (database, engine), where (conditions), what (results) and how to give the results (output).",

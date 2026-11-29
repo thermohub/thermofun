@@ -200,7 +200,7 @@ auto Database::Impl::loadV2File(const std::filesystem::path& path, std::vector<s
         if (section == sections.end())
             funError("File reading error", "The file " + key + " has the record_type " + type + ".", __LINE__, __FILE__);
         ordered bundle = ordered::object();
-        bundle["thermohub"] = "2.0.0-draft.1";
+        bundle["thermohub"] = Database::formatVersion();
         tree.erase("record_type");
         bundle[section->second] = ordered::array({tree});
         fromV2(bundle.dump(), key);

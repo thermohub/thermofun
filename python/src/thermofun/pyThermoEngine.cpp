@@ -296,7 +296,7 @@ void exportThermoEngine(py::module& m)
                    "remove the fugacity coefficient term RT ln(phi) of the fluids from G True/False (default: False); the residual terms of H and S stay")
     .def("useStandardStateOfGases", &EnginePreferences::useStandardStateOfGases, py::return_value_policy::reference_internal,
          "G(T, Pr) for a gas: sets apply_pressure_correction_to_gas_props = False and cancel_fugacity_coefficient_in_gas_props = True "
-         "(the defaults before version 1.0), for a code that adds these terms itself; returns the preferences")
+         "(the defaults before version 2.0), for a code that adds these terms itself; returns the preferences")
     .def_readwrite("round_to_uncertainty",
                    &EnginePreferences::round_to_uncertainty,
                    "round the values of the calculated properties to the decimals of their uncertainties (err) with the NEA TDB rules (default: False); derivatives are not rounded")

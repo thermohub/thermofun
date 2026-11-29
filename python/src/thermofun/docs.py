@@ -51,7 +51,7 @@ def published_examples(path=EXAMPLES):
 
 # the points tried for the calculation shown under an example: the first two that work are shown
 POINTS = [(298.15, 1e5), (373.15, 1e7), (573.15, 1e8), (773.15, 1e8)]
-HEADER = "thermohub: 2.0.0-draft.1\n"
+HEADER = "thermohub: 2.0\n"
 # a water for an example that needs one and does not give it (as in pytests/test_method_examples.py)
 WATER = """substances:
   H2O@:

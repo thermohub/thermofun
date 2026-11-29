@@ -177,7 +177,7 @@ auto batchSchema() -> std::string
     }
     json schema = blockSchema(block("setup"));
     json out = json{{"$schema", "https://json-schema.org/draft/2020-12/schema"},
-                    {"$id", "https://raw.githubusercontent.com/thermohub/thermofun/v2/ThermoFun/Batch/batch.schema.json"},
+                    {"$id", "https://raw.githubusercontent.com/thermohub/thermofun/master/ThermoFun/Batch/batch.schema.json"},
                     {"title", "ThermoFun batch setup"}};
     for (auto& item : schema.items())
         out[item.key()] = item.value();

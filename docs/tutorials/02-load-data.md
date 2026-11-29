@@ -14,7 +14,7 @@ kernelspec:
 
 # 2. Load data
 
-This page is the Jupyter notebook [`02-load-data.ipynb`](https://github.com/thermohub/thermofun-jupyter/blob/dev-v2/thermofun-basics/02-load-data.ipynb) of [thermofun-jupyter](https://github.com/thermohub/thermofun-jupyter/tree/dev-v2/thermofun-basics). [Run it on binder](https://mybinder.org/v2/gh/thermohub/thermofun-jupyter/dev-v2?labpath=thermofun-basics%2F02-load-data.ipynb) in your browser, with nothing to install, or download the notebook and the data files it reads into one folder.
+This page is the Jupyter notebook [`02-load-data.ipynb`](https://github.com/thermohub/thermofun-jupyter/blob/master/thermofun-basics/02-load-data.ipynb) of [thermofun-jupyter](https://github.com/thermohub/thermofun-jupyter/tree/master/thermofun-basics). [Run it on binder](https://mybinder.org/v2/gh/thermohub/thermofun-jupyter/master?labpath=thermofun-basics%2F02-load-data.ipynb) in your browser, with nothing to install, or download the notebook and the data files it reads into one folder.
 
 You learn to load a database, look at its records, check them, and write your own data.
 

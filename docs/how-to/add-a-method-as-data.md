@@ -352,7 +352,7 @@ substances = {
 }
 reactions = {"R": {"equation": "Y = Z", "methods": [{"method": "MyLogK", "parameters": {"a": -3.0, "b": 1500.0}}]}}
 
-database = tf.Database({"thermohub": "2.0.0-draft.1", "methods": {"MyLogK": logk_method}, "substances": substances, "reactions": reactions})
+database = tf.Database({"thermohub": "2.0", "methods": {"MyLogK": logk_method}, "substances": substances, "reactions": reactions})
 engine = tf.ThermoEngine(database)
 print(round(engine.thermoPropertiesReaction(400.0, 1e5, "R").log_equilibrium_constant.val, 9))
 ```

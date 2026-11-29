@@ -14,7 +14,7 @@ IAPWS = [{"method": "WaterIAPWS95"}]
 
 def engine(methods, state="gas"):
     water = {"formula": "H2O", "class": "water_solvent", "aggregate_state": state, "standard_state_properties": {"G": -228572}, "methods": methods}
-    return tf.ThermoEngine(tf.Database({"thermohub": "2.0.0-draft.1", "substances": {"W": water}}))
+    return tf.ThermoEngine(tf.Database({"thermohub": "2.0", "substances": {"W": water}}))
 
 
 def V(e, T, P):

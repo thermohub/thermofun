@@ -14,7 +14,7 @@ kernelspec:
 
 # 6. Batch templates
 
-This page is the Jupyter notebook [`06-batch-templates.ipynb`](https://github.com/thermohub/thermofun-jupyter/blob/dev-v2/thermofun-basics/06-batch-templates.ipynb) of [thermofun-jupyter](https://github.com/thermohub/thermofun-jupyter/tree/dev-v2/thermofun-basics). [Run it on binder](https://mybinder.org/v2/gh/thermohub/thermofun-jupyter/dev-v2?labpath=thermofun-basics%2F06-batch-templates.ipynb) in your browser, with nothing to install, or download the notebook and the data files it reads into one folder.
+This page is the Jupyter notebook [`06-batch-templates.ipynb`](https://github.com/thermohub/thermofun-jupyter/blob/master/thermofun-basics/06-batch-templates.ipynb) of [thermofun-jupyter](https://github.com/thermohub/thermofun-jupyter/tree/master/thermofun-basics). [Run it on binder](https://mybinder.org/v2/gh/thermohub/thermofun-jupyter/master?labpath=thermofun-basics%2F06-batch-templates.ipynb) in your browser, with nothing to install, or download the notebook and the data files it reads into one folder.
 
 You learn to run a batch calculation from a template, to combine templates, and to make your own.
 

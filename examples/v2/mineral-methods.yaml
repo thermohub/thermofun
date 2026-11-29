@@ -1,5 +1,5 @@
 # Calcite of aq17: a heat capacity, a phase transition and a volume. The order of the methods in the file does not count.
-thermohub: 2.0.0-draft.1
+thermohub: 2.0
 substances:
   Calcite:
     formula: CaCO3

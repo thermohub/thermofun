@@ -40,7 +40,7 @@ nb_merge_streams = True
 
 # a link to a file of the repository outside this folder goes to that file on GitHub
 DOCS = pathlib.Path(__file__).resolve().parent
-REPOSITORY = "https://github.com/thermohub/thermofun/blob/v2/"
+REPOSITORY = "https://github.com/thermohub/thermofun/blob/master/"
 LINK = re.compile(r"\]\((?!https?:|#|mailto:)([^)#\s]+)(#[^)\s]*)?\)")
 
 
@@ -130,7 +130,7 @@ html_theme_options = {
 html_context = {
     "github_user": "thermohub",
     "github_repo": "thermofun",
-    "github_version": "v2",
+    "github_version": "master",
     "doc_path": "docs",
 }
 

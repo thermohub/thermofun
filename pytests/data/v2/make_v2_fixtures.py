@@ -119,7 +119,7 @@ def element(db, symbol):
 
 def document(path, substances, reactions, elements, dataset):
     db = tf.Database(os.path.join(ROOT, path))
-    doc = {"thermohub": "2.0.0-draft.1", "generator": "make_v2_fixtures.py", "thermodataset": dataset}
+    doc = {"thermohub": "2.0", "generator": "make_v2_fixtures.py", "thermodataset": dataset}
     if elements:
         doc["elements"] = {s: element(db, s) for s in elements if db.containsElement(s)}
     # the closure: the reactions that define the substances, and the substances of those reactions
@@ -177,7 +177,7 @@ def main():
 def invalid():
     """One small file for each error that the reader reports. The file name starts with the code."""
     def doc(**kw):
-        d = {"thermohub": "2.0.0-draft.1"}
+        d = {"thermohub": "2.0"}
         d.update(kw)
         return d
 

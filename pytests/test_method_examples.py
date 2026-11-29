@@ -9,7 +9,7 @@ import thermofun as tf
 import yaml
 
 EXAMPLES = "docs/reference/method-examples.yaml"
-HEADER = "thermohub: 2.0.0-draft.1\n"
+HEADER = "thermohub: 2.0\n"
 # the water of a reaction example that needs a solvent and does not give one
 WATER = """substances:
   H2O@:

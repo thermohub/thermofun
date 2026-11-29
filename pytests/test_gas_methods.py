@@ -278,7 +278,7 @@ def test_a_result_does_not_depend_on_what_was_calculated_before():
 
 
 DEFINED = """
-thermohub: 2.0.0-draft.1
+thermohub: 2.0
 substances:
   H2O@:
     formula: H2O@

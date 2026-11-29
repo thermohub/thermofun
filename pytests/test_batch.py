@@ -121,7 +121,7 @@ def test_reactions_from_their_reactants_by_the_option_property_source():
 
 
 def test_a_value_that_is_not_defined():
-    doc = {"thermohub": "2.0.0-draft.1", "substances": {"X": {"formula": "Ca", "class": "component", "standard_state_properties": {"G": -1000.0}}}}
+    doc = {"thermohub": "2.0", "substances": {"X": {"formula": "Ca", "class": "component", "standard_state_properties": {"G": -1000.0}}}}
     spec = {"database": tf.Database(json.dumps(doc)), "conditions": {"T": [298.15], "P": [1e5]}, "output": {"undefined": "n/a"},
             "results": [{"name": "t", "substances": ["X"], "properties": ["V"]}]}
     table = tf.batch(spec)["t"]

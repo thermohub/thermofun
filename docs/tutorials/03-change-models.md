@@ -14,7 +14,7 @@ kernelspec:
 
 # 3. Change the models
 
-This page is the Jupyter notebook [`03-change-models.ipynb`](https://github.com/thermohub/thermofun-jupyter/blob/dev-v2/thermofun-basics/03-change-models.ipynb) of [thermofun-jupyter](https://github.com/thermohub/thermofun-jupyter/tree/dev-v2/thermofun-basics). [Run it on binder](https://mybinder.org/v2/gh/thermohub/thermofun-jupyter/dev-v2?labpath=thermofun-basics%2F03-change-models.ipynb) in your browser, with nothing to install, or download the notebook and the data files it reads into one folder.
+This page is the Jupyter notebook [`03-change-models.ipynb`](https://github.com/thermohub/thermofun-jupyter/blob/master/thermofun-basics/03-change-models.ipynb) of [thermofun-jupyter](https://github.com/thermohub/thermofun-jupyter/tree/master/thermofun-basics). [Run it on binder](https://mybinder.org/v2/gh/thermohub/thermofun-jupyter/master?labpath=thermofun-basics%2F03-change-models.ipynb) in your browser, with nothing to install, or download the notebook and the data files it reads into one folder.
 
 You learn which models there are, how a record combines them, and how to change the model of a record and the options of the engine.
 

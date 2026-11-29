@@ -7,7 +7,7 @@
 import pytest
 import thermofun as tf
 
-HEADER = {"thermohub": "2.0.0-draft.1"}
+HEADER = {"thermohub": "2.0"}
 
 
 def mineral(**more):
