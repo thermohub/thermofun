@@ -5,7 +5,7 @@
 
 # C++ API
 
-**Related:** [API](../index.md) · [Python API](../python.md) · [Install from source](../../how-to/install-from-source.md)
+**Related:** [API](../index.md) · [Python API](../python/index.md) · [Install from source](../../how-to/install-from-source.md)
 
 The public headers of ThermoFun, generated from the comments in the code at each build of this site. Include
 `<ThermoFun/ThermoFun.h>` for all of them, and link the target `ThermoFun::ThermoFun` in CMake.

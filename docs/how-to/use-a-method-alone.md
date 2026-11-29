@@ -5,7 +5,7 @@
 
 # Use a method alone to calculate
 
-**Related:** [Methods](../reference/methods/index.md) · [How methods combine](../reference/how-methods-combine.md) · [Python API](../api/python.md#models) · [Units](../reference/units.md)
+**Related:** [Methods](../reference/methods/index.md) · [How methods combine](../reference/how-methods-combine.md) · [Python API](../api/python/methods.md) · [Units](../reference/units.md)
 
 A method, the code of one model such as WaterIAPWS95, calculates without a database and without an engine.
 

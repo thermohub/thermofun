@@ -59,7 +59,7 @@ def _outside_links_to_github(app, docname, source):
 # The words of the glossary (docs/glossary.md, from docs/reference/vocabulary.yaml): the first use of a word on a page links to
 # its entry, with its meaning as the tooltip. Not in titles, code, links, the glossary itself and the generated API pages; a word
 # with `autolink: false` is an ordinary word in running text too (such as "terms" or "status").
-NO_GLOSSARY_LINKS = {"glossary", "api/python-full", "reference/vocabulary"}
+NO_GLOSSARY_LINKS = {"glossary", "reference/vocabulary"}   # and the API pages (api/)
 
 
 def _glossary_words():
@@ -72,7 +72,7 @@ def _glossary_words():
 def _link_glossary_words(app, doctree, docname):
     from docutils import nodes
     from sphinx import addnodes
-    if docname in NO_GLOSSARY_LINKS or app.builder.format != "html":
+    if docname in NO_GLOSSARY_LINKS or docname.startswith("api/") or app.builder.format != "html":
         return
     terms = app.env.get_domain("std")._terms     # lower-case word -> (docname, anchor)
     meanings = {w.lower(): m for w, m in _glossary_words().items() if w.lower() in terms}

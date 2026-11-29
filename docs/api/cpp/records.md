@@ -5,7 +5,7 @@
 
 # Records
 
-**Related:** [C++ API](index.md) · [Python API](../python.md)
+**Related:** [C++ API](index.md) · [Python API](../python/index.md)
 
 The records as the engine keeps them: the data model of the v2 format.
 

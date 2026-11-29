@@ -5,7 +5,7 @@
 
 # Methods
 
-**Related:** [C++ API](index.md) · [Python API](../python.md)
+**Related:** [C++ API](index.md) · [Python API](../python/index.md) · [Python: same topic](../python/methods.md)
 
 The catalog of methods, and a method used alone.
 

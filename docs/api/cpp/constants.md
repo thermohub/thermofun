@@ -5,7 +5,7 @@
 
 # Constants and enumerations
 
-**Related:** [C++ API](index.md) · [Python API](../python.md)
+**Related:** [C++ API](index.md) · [Python API](../python/index.md)
 
 Physical constants, conversion factors and the enumerations of the old API.
 

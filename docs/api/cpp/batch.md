@@ -5,7 +5,7 @@
 
 # Batch calculations
 
-**Related:** [C++ API](index.md) · [Python API](../python.md)
+**Related:** [C++ API](index.md) · [Python API](../python/index.md) · [Python: same topic](../python/batch.md)
 
 Many records at many conditions at once, from a batch setup; and ThermoBatch, the 0.x batch API.
 

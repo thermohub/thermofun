@@ -5,7 +5,7 @@
 
 # Engine
 
-**Related:** [C++ API](index.md) · [Python API](../python.md)
+**Related:** [C++ API](index.md) · [Python API](../python/index.md) · [Python: same topic](../python/engine.md)
 
 The engine calculates the properties of substances, reactions and water from the records of a database.
 

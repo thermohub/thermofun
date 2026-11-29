@@ -5,7 +5,7 @@
 
 # Results
 
-**Related:** [C++ API](index.md) · [Python API](../python.md)
+**Related:** [C++ API](index.md) · [Python API](../python/index.md) · [Python: same topic](../python/results.md)
 
 What a calculation gives: values with their derivatives, uncertainty, status and route.
 

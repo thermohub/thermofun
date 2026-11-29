@@ -172,7 +172,7 @@ print(tf.Database("output/aq17.yaml").numberOfSubstances())
 
 ## Change a value
 
-Change a value with a parameter handle. The change holds for this engine only. A handle is named by three words, because a record can have several methods, each with its own parameters: the symbol of the record, the method, and the name of the parameter (`""` as the method for a value of `standard_state_properties`, such as `G`). The parameters of each method are on its [page](../reference/methods/HKF88.md); `engine.parameters("Na+")` lists the handles of a record ([Python API](../api/python-full.md)).
+Change a value with a parameter handle. The change holds for this engine only. A handle is named by three words, because a record can have several methods, each with its own parameters: the symbol of the record, the method, and the name of the parameter (`""` as the method for a value of `standard_state_properties`, such as `G`). The parameters of each method are on its [page](../reference/methods/HKF88.md); `engine.parameters("Na+")` lists the handles of a record ([Python API](../api/python/engine.md)).
 
 ```{code-cell} ipython3
 omega = engine.parameter("Na+", "HKF88", "omega")

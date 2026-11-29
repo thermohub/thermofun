@@ -74,7 +74,7 @@ Technical guides:
 
 ## API: the classes and functions
 
-[Python](api/python.md), [every Python class and function](api/python-full.md) and [C++](api/cpp/index.md), generated
+[Python](api/python/index.md) and [C++](api/cpp/index.md), by topic, generated
 from the code.
 
 ```{toctree}
