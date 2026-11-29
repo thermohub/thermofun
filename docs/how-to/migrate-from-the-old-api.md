@@ -11,7 +11,7 @@ Calculations do not change their names: `ThermoEngine`, `ThermoBatch`, `thermoPr
 
 ## Gases: G has new terms by default
 
-**Warning:** from version 2.0, G of a gas is at the pressure P by default, on every path: it has `RT ln(P/Pr)` (with `IdealGas` or a fluid equation of state) and, with a fluid equation of state, `RT ln(phi)` (phi = 1 for an ideal gas). Before 2.0 the default was G(T, Pr). A code that adds these terms itself, such as GEMS, counts them twice if it keeps the defaults, and no error tells it.
+**Warning:** from version 2.0, G of a gas is at the pressure P by default, on every path: it has `RT ln(P/p°)` (with `IdealGas` or a fluid equation of state) and, with a fluid equation of state, `RT ln(phi)` (phi = 1 for an ideal gas). Before 2.0 the default was G(T, p°), the G of its standard state: the pure ideal gas at the standard pressure p° (1 bar, or 1 atm if the data say so), whatever P. A code that adds these terms itself, such as GEMS, counts them twice if it keeps the defaults, and no error tells it.
 
 The change is large at high pressure. aq17 at 473.15 K and 1 kbar: CH4 +28.9 kJ/mol, CO +29.6, CO2 +26.5, H2 +29.1. `RT ln(P/Pr)` alone is 27.2 kJ/mol.
 
