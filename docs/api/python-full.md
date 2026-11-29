@@ -5,7 +5,7 @@
 
 # Python API: every class and function
 
-**Related:** [Python API](python.md) (an overview) · <a href="../cpp/index.html">C++ API</a> · [Batch setups](../reference/batch.md) · [Routes](../reference/routes.md) · [Units](../reference/units.md)
+**Related:** [Python API](python.md) (an overview) · [C++ API](cpp/index.md) · [Batch setups](../reference/batch.md) · [Routes](../reference/routes.md) · [Units](../reference/units.md)
 
 Generated from the module at each build of this site: each class and function with its arguments and what it does. Units are SI
 (K, Pa, J/mol) unless a function says otherwise.

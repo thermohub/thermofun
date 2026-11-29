@@ -8,7 +8,7 @@
 The Python package (`import thermofun as tf`, built with pybind11 from `python/src/thermofun`) exposes the public
 C++ API of ThermoFun. This page lists what is available; the units are those of the C++ API (K, Pa, J/mol). Each class and
 function with its arguments is in [Python API: every class and function](python-full.md), and the C++ API in
-<a href="../cpp/index.html">its pages</a>, both generated at each build of this site.
+[its pages](cpp/index.md), both generated at each build of this site.
 
 ## Data and calculation
 

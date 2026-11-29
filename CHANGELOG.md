@@ -153,7 +153,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   site links to it, with its meaning as the tooltip.
 - **Documentation:** the reference page Paths and rules (the path of a value of a record and of a batch setup, the rules that
   choose records); Python API, every class and function, generated with autodoc from the module; the C++ API generated with
-  Doxygen from the public headers, at `cpp/` of the site (hdoc is no longer used); the literature of the conventions; binder
+  Doxygen from the public headers and shown in the site with Breathe, in the section API (hdoc is no longer used); the literature of the conventions; binder
   links on the tutorials.
 
 - **`info` of each value** (decision 0029): `validity` (`within`, `extrapolated`, `undefined`), `status`, `error`
