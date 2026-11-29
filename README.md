@@ -16,11 +16,12 @@ status. It is a C++ library with a Python package, and is used by GEMS3K, GEM-Se
   and what each contributed.
 - **Batch calculations:** tables of many records at many conditions, from a setup or a ready-made template, in CSV,
   Markdown or LaTeX.
-- **Units:** SI in and out: T in K, P in Pa, energies in J/mol, V in m3/mol.
+- **Units:** SI in and out of the engine: T in K, P in Pa, energies in J/mol, V in m3/mol. A batch table gives each
+  property in the unit its setup or template names.
 
 **[Documentation](https://thermohub.github.io/thermofun/):** tutorials, how-to pages, the format and the methods.
 Coming from a version before 2.0: read [Migrate from the old API](https://thermohub.github.io/thermofun/how-to/migrate-from-the-old-api.html) and the
-[release notes of 2.0.0](https://github.com/thermohub/thermofun/releases/tag/v2.0.0): the volume is in m3/mol, G of a gas is
+[release notes of 2.0.0](https://github.com/thermohub/thermofun/releases/tag/v2.0.0): the volume of the engine results is in m3/mol, G of a gas is
 at the pressure P, and P = 0 is the saturation pressure of water for every record. Every change is in the [CHANGELOG](CHANGELOG.md).
 
 If you use ThermoFun in your work, please cite the [JOSS paper](https://doi.org/10.21105/joss.04624).
@@ -58,8 +59,8 @@ print(water.gibbs_energy.val, engine.saturationPressure(373.15))
 print(engine.thermoPropertiesSubstance(373.15, 1e7, "Ca+2").route)  # how it was calculated: methods, contributions
 
 results = tf.batch(template="species-properties", database="Resources/databases/aq17-thermofun.json",
-                   substances=["Al+3", "OH-", "SiO2@"], T={"values": [25, 100, 200], "unit": "degC"})
-print(results["species"].to_text("md"))                             # a table; tf.batch.catalog() lists the templates
+                   substances=["Al+3", "OH-", "SiO2@"], T={"values": [25, 100, 200], "unit": "degC"})  # tf.batch.catalog() lists the templates
+print(results["species"].to_text("md"))                             # G, H in kJ/mol, V in J/bar, as the template says
 ```
 
 ## In C++
