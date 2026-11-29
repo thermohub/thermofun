@@ -1,0 +1,7 @@
+/* A word of the glossary, linked on its first use on a page: its meaning is the tooltip */
+a.glossary-word {
+  color: inherit;
+  text-decoration: underline dotted;
+  text-underline-offset: 0.2em;
+  cursor: help;
+}

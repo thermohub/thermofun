@@ -1,0 +1,7 @@
+# An element: its molar mass and the entropy of its reference state at 298.15 K and 1 bar.
+record_type: element
+symbol: <symbol, for example Ca>
+name: <name>
+number: <atomic number>
+molar_mass: <g/mol>
+standard_entropy: <J/(mol K)>
