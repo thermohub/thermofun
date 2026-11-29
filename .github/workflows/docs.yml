@@ -21,15 +21,33 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      CCACHE_DIR: ${{ github.workspace }}/.ccache
+      CCACHE_MAXSIZE: 500M
 
     steps:
 
       - name: Checkout code
         uses: actions/checkout@v4
 
+      - name: Cache the conda packages
+        uses: actions/cache@v4
+        with:
+          path: ~/conda_pkgs_dir
+          key: conda-pkgs-${{ runner.os }}-${{ hashFiles('environment.devenv.yml') }}
+          restore-keys: conda-pkgs-${{ runner.os }}-
+
+      - name: Cache ccache
+        uses: actions/cache@v4
+        with:
+          path: .ccache
+          key: ccache-docs-${{ runner.os }}-${{ github.sha }}
+          restore-keys: ccache-docs-${{ runner.os }}-
+
       - name: Setup Conda
         uses: conda-incubator/setup-miniconda@v4
         with:
+          pkgs-dirs: ~/conda_pkgs_dir
           auto-activate: false
           activate-environment: base
           channels: conda-forge

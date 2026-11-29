@@ -134,7 +134,15 @@ endif()
 
 # Symbolic methods need SymEngine, only inside the library
 if(TFUN_USE_SYMENGINE)
-    find_package(SymEngine REQUIRED)
+    # SymEngineConfig.cmake (conda-forge) asks for cmake_minimum_required below 3.5, which CMake 4 refuses: give that call a
+    # minimum, here only (the variable is set for this directory scope and removed after the call)
+    if(NOT DEFINED CMAKE_POLICY_VERSION_MINIMUM)
+        set(CMAKE_POLICY_VERSION_MINIMUM 3.5)
+        find_package(SymEngine REQUIRED)
+        unset(CMAKE_POLICY_VERSION_MINIMUM)
+    else()
+        find_package(SymEngine REQUIRED)
+    endif()
     target_include_directories(ThermoFun PRIVATE ${SYMENGINE_INCLUDE_DIRS})
     target_link_libraries(ThermoFun PRIVATE ${SYMENGINE_LIBRARIES})
     target_compile_definitions(ThermoFun PRIVATE TFUN_WITH_SYMENGINE=1)
