@@ -67,7 +67,7 @@ Each subset is computed inside its full database.
 3. Always included: every solvent record, `H+`, the defining reaction of each selected substance,
    and the substances in the reactions that are in the subset.
 
-Size rule: the data must stay below 3 MB.
+Size rule: the data must stay below 3.5 MB (3 MB until 2026-11-29, raised at 3.05 MB by the owner).
 Taking 3 symbols per group gave 5.5 MB. So these reductions apply:
 
 - 2 symbols per group instead of 3.

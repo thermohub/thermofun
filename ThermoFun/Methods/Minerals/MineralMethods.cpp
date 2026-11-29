@@ -128,18 +128,25 @@ auto landauHP11Info(PropertiesInfo& out, const PropertiesInfo&, const InfoInputs
         out.Cp.propagateFrom(Cp);
 }
 
-// The rule of Murnaghan and Tait: the terms need a volume that varies; if not, the volume is the reference volume
-auto variableVolumeInfo(PropertiesInfo& out, const PropertiesInfo& ref, bool variable) -> void
+// The rule of Murnaghan and Tait: the terms need a volume that varies; if not, the volume is the reference volume.
+// The errors: G and H gain about Vr (P - Pr), S about -alpha0 Vr (P - Pr), V is about Vr; to first order in the error of Vr
+// (m3/mol, P in Pa). The raw errors of V and G were added before, in different units. alpha0: 0 if not known.
+auto variableVolumeInfo(PropertiesInfo& out, const PropertiesInfo& ref, bool variable, const InfoInputs& in, double alpha0 = 0.0) -> void
 {
     const ValueInfo G = out.G, H = out.H, S = out.S, V = out.V, Cp = out.Cp;
-    const ValueInfo volume = volumeInJPerBar(ref.V);
-    out.G.propagateFrom(G, volume);
-    out.H.propagateFrom(H, volume);
+    const double dP = in.P - in.Pr;
+    out.G.propagateFrom(G, ref.V);
+    out.G.setError({{1.0, G.err}, {dP, ref.V.err}});
+    out.H.propagateFrom(H, ref.V);
+    out.H.setError({{1.0, H.err}, {dP, ref.V.err}});
     if (variable)
     {
-        out.S.propagateFrom(S, volume);
+        out.S.propagateFrom(S, ref.V);
+        out.S.setError({{1.0, S.err}, {alpha0 * dP, ref.V.err}});
         out.V.propagateFrom(V, ref.V);
-        out.Cp.propagateFrom(Cp, volume);
+        out.V.setError({{1.0, ref.V.err}});
+        out.Cp.propagateFrom(Cp, ref.V);
+        out.Cp.setError({{1.0, Cp.err}});   // the volume term of Cp is second order in alpha
     }
     else
     {
@@ -162,7 +169,7 @@ auto murnaghanHP98Info(PropertiesInfo& out, const PropertiesInfo& ref, const Inf
 {
     const bool parameters = std::fabs(p.values[p.data.coefficients]) > 1e-9 && std::fabs(p.values[p.data.coefficients + 1] * 1e-8) > 1e-9;
     const bool variable = (!p.data.gems || in.P != in.Pr || in.T != in.Tr) && std::fabs(in.Vr) > 1e-9 && parameters;
-    variableVolumeInfo(out, ref, variable);
+    variableVolumeInfo(out, ref, variable, in, p.values[p.data.coefficients]);
     if (!parameters && std::fabs(in.Vr) > 1e-9)
         constantVolumeNote(out, "MurnaghanHP98", "alpha0 and kappa0");
     boundsOf(out, "Holland and Powell Murnaghan model", p.data.applicability, in);
@@ -170,7 +177,7 @@ auto murnaghanHP98Info(PropertiesInfo& out, const PropertiesInfo& ref, const Inf
 
 auto taitHP11Info(PropertiesInfo& out, const PropertiesInfo& ref, const InfoInputs& in, const Parameters& p) -> void
 {
-    variableVolumeInfo(out, ref, p.values[p.data.coefficients + 1] != 0.0 && std::fabs(in.Vr) >= 1e-9);
+    variableVolumeInfo(out, ref, p.values[p.data.coefficients + 1] != 0.0 && std::fabs(in.Vr) >= 1e-9, in, p.values[p.data.coefficients]);
     if (p.values[p.data.coefficients + 1] == 0.0 && std::fabs(in.Vr) >= 1e-9)
         constantVolumeNote(out, "TaitHP11", "kappa0");
     boundsOf(out, "Holland and Powell Tait model", p.data.applicability, in);
@@ -184,10 +191,13 @@ auto bermanInfo(PropertiesInfo& out, const PropertiesInfo& ref, const InfoInputs
     out.V.err = ref.V.err;
     if (in.P != in.Pr || in.T != in.Tr)
     {
-        const ValueInfo volume = volumeInJPerBar(ref.V);
-        out.G.propagateFrom(G, volume);
-        out.H.propagateFrom(H, volume);
-        out.S.propagateFrom(S, volume);
+        const double dP = in.P - in.Pr;   // G and H gain about Vr (P - Pr): first order in the error of Vr (m3/mol)
+        out.G.propagateFrom(G, ref.V);
+        out.G.setError({{1.0, G.err}, {dP, ref.V.err}});
+        out.H.propagateFrom(H, ref.V);
+        out.H.setError({{1.0, H.err}, {dP, ref.V.err}});
+        out.S.propagateFrom(S, ref.V);
+        out.S.setError({{1.0, S.err}});
         out.V.propagateFrom(ref.V);
     }
     boundsOf(out, "Berman multisite model", p.data.applicability, in);

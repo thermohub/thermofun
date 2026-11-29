@@ -64,6 +64,33 @@ void checkTransformations(Diagnostics& diag, const std::vector<MethodApplication
     }
 }
 
+} // namespace
+
+auto reactionBaseMethodProblem(const ReactionRecord& reaction) -> std::string
+{
+    std::vector<std::string> bases, others;
+    for (const auto& a : reaction.methods)
+    {
+        const auto* spec = MethodCatalog::instance().find(a.method, OperatesOn::Reaction);
+        if (!spec)
+            return "";
+        (spec->reaction_contributes_to.base ? bases : others).push_back(spec->id);
+    }
+    if (reaction.methods.empty() || bases.size() == 1)
+        return "";
+    if (bases.empty())
+    {
+        const bool cp = std::find(others.begin(), others.end(), "ReactionCpPolynomial") != others.end();
+        return reaction.symbol + " has no base method (" +
+               (cp ? std::string("ReactionCpPolynomial gives dCp to a log K method, and is none itself")
+                   : others.front() + " only changes what a base method gives") +
+               "). Add a log K method, for example LogKConstantCp, or remove the methods to calculate the reaction from its reactants.";
+    }
+    return reaction.symbol + " has " + std::to_string(bases.size()) + " base methods: " + bases[0] + " and " + bases[1] + ". Remove one of them.";
+}
+
+namespace {
+
 void checkMethods(Diagnostics& diag, const V2Records& records, const std::vector<MethodApplication>& methods, OperatesOn operatesOn,
                   const std::string& record, const std::string& path)
 {
@@ -400,6 +427,8 @@ auto validateRecords(const V2Records& records, const FormulaParser& parseFormula
         const std::string path = "/reactions/" + r.symbol;
         checkRange(diag, r.applicability, r.symbol, path + "/applicability");
         checkMethods(diag, records, r.methods, OperatesOn::Reaction, r.symbol, path);
+        if (const auto problem = reactionBaseMethodProblem(r); !problem.empty())
+            report(diag, "V2-MTH-012", r.symbol, path + "/methods", problem);
         checkLogKInputs(diag, r, path);
         checkCovariances(diag, r, r.reaction_properties, "reaction_properties", path);
         std::map<std::string, double> balance;

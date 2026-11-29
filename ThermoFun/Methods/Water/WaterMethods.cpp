@@ -225,6 +225,11 @@ auto johnsonNorton91Reaktoro(double T, double P, const PropertiesSolvent& ps, in
     eps.bornU.propagateFrom(d, dT, dP, dTP);
     eps.epsilonPP.propagateFrom(d, dP, dPP);
     eps.bornN.propagateFrom(d, dP, dPP);
+    // the statuses above; the density of the equation of state carries no uncertainty (its err is 0), and its derivatives have
+    // other units, so their errors are not summed into the results
+    for (auto* x : {&eps.epsilon, &eps.bornZ, &eps.epsilonT, &eps.bornY, &eps.epsilonP, &eps.bornQ, &eps.epsilonTT, &eps.bornX,
+                    &eps.epsilonTP, &eps.bornU, &eps.epsilonPP, &eps.bornN})
+        x->err = 0.0;
     return eps;
 }
 

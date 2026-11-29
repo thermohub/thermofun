@@ -79,6 +79,20 @@ auto Database::Impl::fromV2(const std::string& text, const std::string& file) ->
                 thfun_logger->warn("{} {}", d.code, d.message);
         }
     }
+    // a reaction with methods has one base method (ReactionCpPolynomial alone gave log K 0 with no message)
+    for (const auto& record : document.reactions)
+        if (const auto message = model::reactionBaseMethodProblem(record); !message.empty())
+        {
+            Diagnostic d;
+            d.severity = Severity::Error;
+            d.code = "V2-MTH-012";
+            d.record = record.symbol;
+            d.path = "/reactions/" + record.symbol + "/methods";
+            d.message = message;
+            d.fix = diagnosticInfo("V2-MTH-012")->fix;
+            diagnostics.add(d);
+            load_diagnostics.add(d);
+        }
     if (!diagnostics.ok())
         funError("The file cannot be read", diagnostics.toString(), __LINE__, __FILE__);
     // a file with no thermodataset block (a part of a dataset) leaves the dataset as it is

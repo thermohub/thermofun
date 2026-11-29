@@ -15,8 +15,11 @@ REF = tf.methods.Reference(T=298.15, P=1e5, G=-1129178.0, H=-1207600.0, S=91.7, 
 
 
 def test_constant_properties():
-    r = tf.methods.ConstantProperties().evaluate(500.0, 1e7, REF)
-    assert r.G.val == -1129178.0 and r.Cp.val == 83.47 and r.V.val == 0.0
+    reference = tf.methods.Reference(T=298.15, P=1e5, G=-1129178.0, H=-1207600.0, S=91.7, Cp=83.47, V=3.6934e-5)
+    r = tf.methods.ConstantProperties().evaluate(500.0, 1e7, reference)
+    assert r.G.val == -1129178.0 and r.Cp.val == 83.47 and r.V.val == 3.6934e-5
+    with pytest.raises(ValueError, match="uses the reference value V"):   # it counted as 0
+        tf.methods.ConstantProperties().evaluate(500.0, 1e7, REF)
 
 
 def test_constant_cp():
@@ -86,9 +89,12 @@ def test_constant_volume_adds_the_error_of_the_volume():
     err_v = record["sm_volume"]["errors"][0]  # J/bar
     engine = tf.ThermoEngine(path)
     assert engine.thermoPropertiesSubstance(298.15, 1e5, "Fluorite").info.route.methods
-    tps = engine.thermoPropertiesSubstance(298.15, 1e5, "Fluorite")
-    assert tps.gibbs_energy.err == pytest.approx(math.sqrt(err_g**2 + err_v**2), rel=1e-14)
-    assert tps.gibbs_energy.err != err_g
+    # G gains V (P - Pr): the error of V (J/bar, 1e-5 m3/mol) adds with the factor P - Pr; at Pr it adds nothing (before, it
+    # added without the factor, the same at every pressure)
+    assert engine.thermoPropertiesSubstance(298.15, 1e5, "Fluorite").gibbs_energy.err == pytest.approx(err_g, rel=1e-14)
+    P = 1e8
+    tps = engine.thermoPropertiesSubstance(298.15, P, "Fluorite")
+    assert tps.gibbs_energy.err == pytest.approx(math.hypot(err_g, (P - 1e5) * err_v * 1e-5), rel=1e-12)
 
 
 def test_the_route_gives_the_contribution_of_each_method():

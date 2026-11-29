@@ -48,13 +48,20 @@ auto substanceFromReaction(double T, double P, const ThermoPropertiesReaction& t
         return a;
     });
 
-    // each property is not defined if the property of the reaction or of any other reactant is not defined
+    // each property is not defined if the property of the reaction or of any other reactant is not defined; its error is that
+    // of (reaction - sum nu_i x_i) / nu: u^2 = (u_r / nu)^2 + sum (nu_i / nu u_i)^2 (the coefficients were left out)
     auto setStatus = [&](Reaktoro_::ThermoProperty& p, const Reaktoro_::ThermoProperty& fromReaction,
                          Reaktoro_::ThermoProperty ThermoPropertiesSubstance::* member)
     {
         p.propagateFrom(fromReaction);
+        double u2 = (fromReaction.err / coeff) * (fromReaction.err / coeff);
         for (const auto& other : others)
+        {
             p.propagateFrom(p, other.first.*member);
+            const double part = other.second / coeff * (other.first.*member).err;
+            u2 += part * part;
+        }
+        p.err = std::sqrt(u2);
     };
     setStatus(tps.enthalpy,         tpr.reaction_enthalpy,          &ThermoPropertiesSubstance::enthalpy);
     setStatus(tps.entropy,          tpr.reaction_entropy,           &ThermoPropertiesSubstance::entropy);
@@ -247,9 +254,11 @@ auto constantVolumeCorrection(double T, double P, const ThermoPropertiesSubstanc
     copy(out.heat_capacity_cv, tps.heat_capacity_cv);
     out.volume.sta = reference.volume.sta;
     out.volume.err = reference.volume.err;
+    const double Pbar = P / bar_to_Pa, dP = (P - Pr) / bar_to_Pa;   // G and H gain V (P - Pr), V in J/bar
     out.gibbs_energy.propagateFrom(tps.gibbs_energy, reference.volume);
+    out.gibbs_energy.setError({{1.0, tps.gibbs_energy.err}, {dP, reference.volume.err}});
     out.enthalpy.propagateFrom(tps.enthalpy, reference.volume);
-    const double Pbar = P / bar_to_Pa;
+    out.enthalpy.setError({{1.0, tps.enthalpy.err}, {dP, reference.volume.err}});
     out.internal_energy.propagateFrom(out.enthalpy, out.volume);
     out.internal_energy.setError({{1.0, out.enthalpy.err}, {Pbar, out.volume.err}});
     out.helmholtz_energy.propagateFrom(out.internal_energy, out.entropy);

@@ -5,6 +5,7 @@
 // parameter derivatives, withParameter and the declared contributions. Then each method against the old model on every
 // bundled record that uses it.
 
+#include <stdexcept>
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -110,8 +111,18 @@ void testConstantProperties()
     CHECK(r.G.val == -1129178.0 && r.H.val == -1207600.0 && r.S.val == 91.7 && r.Cp.val == 83.47 && r.V.val == 3.6934e-5);
     CHECK(r.G.ddt == 0.0 && r.G.ddp == 0.0);
     CHECK(m.spec().id == "ConstantProperties" && m.spec().contributes_to.base);
+    // a value that the method uses and the reference state does not give is an error (it counted as 0)
     ReferenceValues empty;
-    CHECK(evaluate(m, 500.0, 1e7, empty).G.val == 0.0);
+    bool refused = false;
+    try
+    {
+        evaluate(m, 500.0, 1e7, empty);
+    }
+    catch (const std::invalid_argument& e)
+    {
+        refused = std::string(e.what()).find("uses the reference value G") != std::string::npos;
+    }
+    CHECK(refused);
     checkDerivatives(m);
 }
 
@@ -125,12 +136,20 @@ void testConstantCp()
     CHECK(near(r.H.val, -1207600.0 + Cp * (T - Tr), 1e-14));
     CHECK(near(r.G.val, -1129178.0 - S0 * (T - Tr) - Cp * (T * std::log(T / Tr) - (T - Tr)), 1e-14));
     CHECK(r.Cp.val == Cp);
-    // without S or Cp, the terms are left out
+    // without S or Cp the method cannot calculate: an error that names them (before, they counted as 0 and S was 0)
     ReferenceValues noS = reference();
     noS.S.reset();
     noS.Cp.reset();
-    const auto n = evaluate(m, 500.0, 1e5, noS);
-    CHECK(n.G.val == -1129178.0 && n.H.val == -1207600.0 && n.S.val == 0.0);
+    bool refused = false;
+    try
+    {
+        evaluate(m, 500.0, 1e5, noS);
+    }
+    catch (const std::invalid_argument& e)
+    {
+        refused = std::string(e.what()).find("S, Cp") != std::string::npos;
+    }
+    CHECK(refused);
     checkDerivatives(m);
 }
 

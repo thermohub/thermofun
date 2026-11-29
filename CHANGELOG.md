@@ -322,6 +322,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- **A reference value left out of `tf.methods.Reference`** (C++ `evaluate`) counted as 0 when the method used it: ConstantCp
+  without H gave H = 8501 J/mol at 400 K. It is now an error that names the value; a value the method does not use can still be
+  left out.
+- **A reaction whose methods have no base method** (for example `ReactionCpPolynomial` alone) gave log K 0, not defined, with no
+  message. Loading refuses it, and `validate()` reports it (V2-MTH-012), with the method to add.
+- **Errors propagated without the factors of the formula:** the error of the volume added to G and H without the factor P - Pr
+  (ConstantVolume, Murnaghan, Tait, Berman, the constant volume of a substance from its reaction), so it counted the same at
+  1 bar and at 5 kbar; a substance from its defining reaction left out the stoichiometric coefficients. They now use the
+  derivatives (first order for the volume methods). The solute and water methods no longer add the errors of the water,
+  which are 0, in other units.
 - **CpPolynomial (and NASA9) with `parameters` and no `segments`** in a v2 record: the parameters were not read, with no warning,
   and Cp was the reference value at every T. They are now one segment over all T. A segment may also leave out `t_min` of the
   first segment or `t_max` of the last (open), as the format says; before, the calculation refused it.

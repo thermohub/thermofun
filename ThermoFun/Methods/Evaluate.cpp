@@ -2,6 +2,10 @@
 // Copyright (C) 2026 ThermoFun contributors
 
 #include "Evaluate.h"
+#include <cmath>
+#include <limits>
+#include <stdexcept>
+#include <string>
 
 namespace ThermoFun::model {
 
@@ -73,8 +77,36 @@ auto solventAtReference(const SolventInputs& in, double T, double P) -> SolventS
     return out;
 }
 
+/// A value of the reference state that is not given must be one that the method does not use: a method reads a value not given
+/// as 0, which gave a wrong result with no message (H 8501 J/mol of a mineral at 400 K with ConstantCp and no H). Each value not
+/// given is tried as NaN: if a result is NaN, the method uses it.
+auto checkGivenValues(const SubstanceMethod& method, double T, double P, const ReferenceValues& reference, const SolventInputs* solvent) -> void
+{
+    std::optional<double> ReferenceValues::*keys[] = {&ReferenceValues::G, &ReferenceValues::H, &ReferenceValues::S, &ReferenceValues::Cp, &ReferenceValues::V};
+    const char* names[] = {"G", "H", "S", "Cp", "V"};
+    std::string missing;
+    for (std::size_t i = 0; i < 5; ++i)
+    {
+        if (reference.*keys[i])
+            continue;
+        ReferenceValues trial = reference;
+        trial.*keys[i] = std::numeric_limits<double>::quiet_NaN();
+        const auto state = pass(method, T, P, toReal(trial), Seed::T, -1, solvent);
+        for (const auto* x : {&state.G, &state.H, &state.S, &state.Cp, &state.V})
+            if (std::isnan((*x)[0]))
+            {
+                missing += (missing.empty() ? "" : ", ") + std::string(names[i]);
+                break;
+            }
+    }
+    if (!missing.empty())
+        throw std::invalid_argument("The method " + method.spec().id + " uses the reference value " + missing +
+                                    ", which the reference state does not give. Give it in Reference(...).");
+}
+
 auto evaluate(const SubstanceMethod& method, double T, double P, const ReferenceValues& reference, const SolventInputs* solvent) -> MethodResult
 {
+    checkGivenValues(method, T, P, reference, solvent);
     const auto r = toReal(reference);
     const auto wrtT = pass(method, T, P, r, Seed::T, -1, solvent);
     const auto wrtP = pass(method, T, P, r, Seed::P, -1, solvent);
@@ -91,6 +123,7 @@ auto evaluate(const SubstanceMethod& method, double T, double P, const Reference
 
 auto evaluateParameterDerivative(const SubstanceMethod& method, std::size_t index, double T, double P, const ReferenceValues& reference, const SolventInputs* solvent) -> MethodResult
 {
+    checkGivenValues(method, T, P, reference, solvent);
     const auto s = pass(method, T, P, toReal(reference), Seed::Parameter, static_cast<int>(index), solvent);
     auto one = [](const TPReal& a) { return PropertyValue{a[0], a[1], 0.0}; };  // ddt holds the derivative of the pass
     MethodResult out;

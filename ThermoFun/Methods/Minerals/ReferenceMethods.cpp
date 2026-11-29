@@ -81,17 +81,18 @@ auto constantVolume(SubstanceState<Scalar>& state, const SubstanceInputs<Scalar>
     state.H += dV;
 }
 
-auto constantVolumeInfo(PropertiesInfo& out, const PropertiesInfo& ref) -> void
+auto constantVolumeInfo(PropertiesInfo& out, const PropertiesInfo& ref, const InfoInputs& in) -> void
 {
     if (ref.V.status == ValueInfo::Status::NotDefined)
         return;
     out.V = ref.V;
-    // the rule of the old engine: the error of V, in J/bar, adds to the errors of G and H without the factor dP
-    ValueInfo volume = ref.V;
-    volume.err *= 1e5;
+    // G and H gain V (P - Pr): the error of V (m3/mol) adds with the factor P - Pr (Pa). The old engine added it, in J/bar,
+    // without the factor, so an error of V counted at 1 bar as much as at 5 kbar.
     const ValueInfo g = out.G, h = out.H;
-    out.G.propagateFrom(g, volume);
-    out.H.propagateFrom(h, volume);
+    out.G.propagateFrom(g, ref.V);
+    out.G.setError({{1.0, g.err}, {in.P - in.Pr, ref.V.err}});
+    out.H.propagateFrom(h, ref.V);
+    out.H.setError({{1.0, h.err}, {in.P - in.Pr, ref.V.err}});
 }
 
 template <typename Scalar>
@@ -144,7 +145,7 @@ auto constantVolumeMethod() -> std::shared_ptr<const SubstanceMethod>
 {
     return makeMethod("ConstantVolume", MethodParameters<>{},
                       [](auto& state, const auto& in, const auto&) { constantVolume(state, in); },
-                      [](PropertiesInfo& out, const PropertiesInfo& reference, const InfoInputs&, const auto&) { constantVolumeInfo(out, reference); });
+                      [](PropertiesInfo& out, const PropertiesInfo& reference, const InfoInputs& in, const auto&) { constantVolumeInfo(out, reference, in); });
 }
 
 auto idealGasMethod() -> std::shared_ptr<const SubstanceMethod>

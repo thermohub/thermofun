@@ -30,7 +30,8 @@ auto solventOfPass(const SolventInputs& in, double T, double P, Reaktoro_::Wrt w
 /// The state of the solvent at its reference, as constants of a pass.
 auto solventAtReference(const SolventInputs& in, double T, double P) -> SolventState<TPReal>;
 
-/// Apply one method alone at T (K) and P (Pa), from an empty state, with the passes of the derivatives.
+/// Apply one method alone at T (K) and P (Pa), from an empty state, with the passes of the derivatives. A value of the reference
+/// state that is not given must be one that the method does not use, or std::invalid_argument names it.
 /// solvent: the state of the solvent, for a method that needs it.
 auto evaluate(const SubstanceMethod& method, double T, double P, const ReferenceValues& reference, const SolventInputs* solvent = nullptr) -> MethodResult;
 
