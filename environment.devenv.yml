@@ -6,6 +6,9 @@ channels:
 dependencies:
   - pip
   - gxx_linux-64 # [linux]
+  # macOS: conda's clang with its libc++ (the system clang compiled against older libc++ headers than the libc++ of the
+  # environment, and the Python module needed a symbol that libc++ no longer has)
+  - cxx-compiler # [osx]
   - cmake>=3.16
   - ninja
   - clcache  # [win]

@@ -16465,6 +16465,90 @@
         "Pyrrhotite"
       ],
       "reason": "The errors now use the factors of the formula: the error of the volume adds to G and H with the factor P - Pr (it was added without it, the same at every pressure: ConstantVolume, Murnaghan, Tait, Berman), and a substance from its defining reaction weights the errors of the other species by their coefficients. Only err changes. Test: pytests/test_release_checks.py."
+    },
+    {
+      "database": "mines16-thermofun",
+      "variant": "berman",
+      "kind": "substances",
+      "records": [
+        "Cassiterite",
+        "Fluorite"
+      ],
+      "reason": "The errors now use the factors of the formula: the error of the volume adds to G, H, U and A with the factor P - Pr (it was added without it, the same at every pressure: ConstantVolume, Murnaghan, Tait, Berman). Only err changes (records outside the golden subset). Test: pytests/test_release_checks.py."
+    },
+    {
+      "database": "mines16-thermofun",
+      "variant": "default",
+      "kind": "substances",
+      "records": [
+        "Cassiterite",
+        "Fluorite"
+      ],
+      "reason": "The errors now use the factors of the formula: the error of the volume adds to G, H, U and A with the factor P - Pr (it was added without it, the same at every pressure: ConstantVolume, Murnaghan, Tait, Berman). Only err changes (records outside the golden subset). Test: pytests/test_release_checks.py."
+    },
+    {
+      "database": "mines16-thermofun",
+      "variant": "gas",
+      "kind": "substances",
+      "records": [
+        "Cassiterite",
+        "Fluorite"
+      ],
+      "reason": "The errors now use the factors of the formula: the error of the volume adds to G, H, U and A with the factor P - Pr (it was added without it, the same at every pressure: ConstantVolume, Murnaghan, Tait, Berman). Only err changes (records outside the golden subset). Test: pytests/test_release_checks.py."
+    },
+    {
+      "database": "mines16-thermofun",
+      "variant": "steam",
+      "kind": "substances",
+      "records": [
+        "Cassiterite",
+        "Fluorite"
+      ],
+      "reason": "The errors now use the factors of the formula: the error of the volume adds to G, H, U and A with the factor P - Pr (it was added without it, the same at every pressure: ConstantVolume, Murnaghan, Tait, Berman). Only err changes (records outside the golden subset). Test: pytests/test_release_checks.py."
+    },
+    {
+      "database": "pytests--PsiTDB2020-subset-thermofun",
+      "variant": "default",
+      "kind": "substances",
+      "records": [
+        "Fe2O3(alpha)",
+        "Fe3O4(cr)",
+        "FeOOH(alpha)",
+        "FeOOH(gamma)"
+      ],
+      "reason": "The errors now use the factors of the formula: the error of the volume adds to G, H, U and A with the factor P - Pr (it was added without it, the same at every pressure: ConstantVolume, Murnaghan, Tait, Berman). Only err changes (records outside the golden subset). Test: pytests/test_release_checks.py."
+    },
+    {
+      "database": "pytests--PsiTDB2020-subset-thermofun",
+      "variant": "gas",
+      "kind": "substances",
+      "records": [
+        "Fe2O3(alpha)",
+        "Fe3O4(cr)",
+        "FeOOH(alpha)",
+        "FeOOH(gamma)"
+      ],
+      "reason": "The errors now use the factors of the formula: the error of the volume adds to G, H, U and A with the factor P - Pr (it was added without it, the same at every pressure: ConstantVolume, Murnaghan, Tait, Berman). Only err changes (records outside the golden subset). Test: pytests/test_release_checks.py."
+    },
+    {
+      "database": "pytests--Substances--Gases--mines16-thermofun",
+      "variant": "default",
+      "kind": "substances",
+      "records": [
+        "Cassiterite",
+        "Fluorite"
+      ],
+      "reason": "The errors now use the factors of the formula: the error of the volume adds to G, H, U and A with the factor P - Pr (it was added without it, the same at every pressure: ConstantVolume, Murnaghan, Tait, Berman). Only err changes (records outside the golden subset). Test: pytests/test_release_checks.py."
+    },
+    {
+      "database": "pytests--Substances--Gases--mines16-thermofun",
+      "variant": "gas",
+      "kind": "substances",
+      "records": [
+        "Cassiterite",
+        "Fluorite"
+      ],
+      "reason": "The errors now use the factors of the formula: the error of the volume adds to G, H, U and A with the factor P - Pr (it was added without it, the same at every pressure: ConstantVolume, Murnaghan, Tait, Berman). Only err changes (records outside the golden subset). Test: pytests/test_release_checks.py."
     }
   ]
 }
