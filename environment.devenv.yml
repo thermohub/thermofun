@@ -17,7 +17,9 @@ dependencies:
   - nlohmann_json
   - chemicalfun
   - autodiff
-  - symengine
+  # 0.15 or later: an older SymEngine comes with an old NTL built against an older libc++ (macOS: the Python module did not
+  # load, libntl needed a libc++ symbol that the environment's libc++ no longer has) and a CMake config that CMake 4 refuses
+  - symengine>=0.15
   - sympy
   - pyyaml
   - jsonschema
