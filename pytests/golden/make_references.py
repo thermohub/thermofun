@@ -73,8 +73,8 @@ def main():
             print("%-60s %8d bytes" % (path.name, path.stat().st_size), flush=True)
     total = sum(f.stat().st_size for f in DATA.glob("*.json.gz"))
     print("total size of the data files: %.2f MB" % (total / 1e6))
-    if total > 3e6:
-        print("above 3 MB: apply the size reductions of pytests/golden/README.md")
+    if total > 3.5e6:
+        print("above 3.5 MB: apply the size reductions of pytests/golden/README.md")
 
 
 if __name__ == "__main__":

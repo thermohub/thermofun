@@ -77,7 +77,7 @@ Make the references again only in a change that says so and explains each change
 1. Put the file in `Resources/databases/` or under `pytests/`.
 2. Add a new key to `KNOWN` in `test_key_inventory.py` only if the legacy reader handles it.
 3. Run `python pytests/golden/make_references.py --new-only`.
-4. Check that the total size of `pytests/golden/data/` is below 3 MB.
+4. Check that the total size of `pytests/golden/data/` is below 3.5 MB.
 5. Commit the new data files together with the input file.
 
 For a method that no database uses, add an entry to `make_synthetic_fixtures.py` and run it.

@@ -20,6 +20,10 @@ using FormulaParser = std::function<std::map<std::string, double>(const std::str
 /// from another file. How the methods of one substance combine is checked by checkMethods of Engine/Binding.
 auto validateRecords(const V2Records& records, const FormulaParser& parseFormula) -> Diagnostics;
 
+/// What is wrong with the base methods of a reaction that has methods: empty if it has exactly one, or if a method is not in the
+/// catalog (an unknown or symbolic method is checked elsewhere). A reaction without methods is calculated from its reactants.
+auto reactionBaseMethodProblem(const ReactionRecord& reaction) -> std::string;
+
 } // namespace ThermoFun::model
 
 #endif

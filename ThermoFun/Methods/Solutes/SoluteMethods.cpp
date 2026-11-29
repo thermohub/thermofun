@@ -89,7 +89,12 @@ auto hkf88Info(PropertiesInfo& out, const PropertiesInfo& ref, const InfoInputs&
         out.H.propagateFrom(ref.H, Z, Y);
         out.Cp.propagateFrom(X, Y, Z);
     }
-    out.V.err *= jPerBarToM3;
+    // the errors: those of the values of the record only. The Born functions and the density of the water carry no uncertainty
+    // (their err is 0); the sums above would add errors of different units if they did
+    out.V.setError({});
+    out.S.setError({{1.0, ref.S.err}});
+    out.H.setError({{1.0, ref.H.err}});
+    out.Cp.setError({});
     out.G.setError({{1.0, ref.G.err}, {in.T - in.Tr, ref.S.err}}); // G = G298 - S298 (T - Tr) + ...
 
     const auto bounds = boundsMessage("HKF model", species.applicability, in.T, in.P);
@@ -218,6 +223,11 @@ auto akinfievDiamond03Info(PropertiesInfo& out, const InfoInputs& in) -> void
     out.S.propagateFrom(S, g, s, c, gr, sr, cr);
     out.H.propagateFrom(H, g, s, c, gr, sr, cr);
     out.Cp.propagateFrom(Cp, g, s, c, gr, sr, cr);
+    // the errors: those of the incoming values; the properties of the water carry no uncertainty (their err is 0)
+    out.G.setError({{1.0, G.err}});
+    out.S.setError({{1.0, S.err}});
+    out.H.setError({{1.0, H.err}});
+    out.Cp.setError({{1.0, Cp.err}});
     out.V.status = ValueInfo::Status::Calculated;
     out.V.err = 0.0;
 }
