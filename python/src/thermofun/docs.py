@@ -51,7 +51,7 @@ def published_examples(path=EXAMPLES):
 
 # the points tried for the calculation shown under an example: the first two that work are shown
 POINTS = [(298.15, 1e5), (373.15, 1e7), (573.15, 1e8), (773.15, 1e8)]
-HEADER = "thermohub: 2.0.0-draft.1\n"
+HEADER = "thermohub: 2.0\n"
 # a water for an example that needs one and does not give it (as in pytests/test_method_examples.py)
 WATER = """substances:
   H2O@:
@@ -469,6 +469,39 @@ def schema_page():
     return "\n".join(lines)
 
 
+def batch_schema_page():
+    """docs/reference/batch-schema.md: the keys of a batch setup and of the rules, from tf.batch.schema() (C++ BatchSetup::schema)."""
+    from thermofun import batch
+    s = batch.schema()
+    defs = s["$defs"]
+    lines = ["# The JSON Schema of a batch setup", "", NOTICE, "",
+             "**Related:** [Batch setups](batch.md) · [Paths and rules](paths-and-rules.md) · [Tutorial 5: Batch calculations](../tutorials/05-batch-calculations.md)", "",
+             "The schema is `ThermoFun/Batch/batch.schema.json` (JSON Schema 2020-12), and `tf.batch.schema()` gives it. ThermoFun checks a "
+             "setup with the same table of keys: a key that is not here is an error that names the nearest key. A word in **bold** is the "
+             "default. To have the keys completed and checked in VS Code with the YAML extension, make this the first line of a setup file:", "",
+             "```text", "# yaml-language-server: $schema=" + s["$id"], "```", ""]
+
+    def table(node):
+        out = ["| Key | Type | Note |", "|---|---|---|"]
+        for key, sub in node["properties"].items():
+            words = sub.get("enum")
+            kind = ", ".join(("**%s**" % w if w == sub.get("default") else w) for w in words) if words else _type(sub)
+            out.append("| `%s` | %s | %s |" % (key, _cell(kind), _cell(sub.get("description", ""))))
+        return out + [""]
+
+    lines += ["## setup", "", s["description"], ""] + table(s)
+    for name in ["engine", "conditions", "values", "result", "property", "compare", "output", "substances", "reactions", "substance_rule", "reaction_rule"]:
+        node = defs[name]
+        lines += ["## %s" % name, "", node.get("description", ""), ""]
+        if "properties" in node:
+            lines += table(node)
+        else:
+            for one in node["oneOf"]:
+                if "properties" in one:
+                    lines += table(one)
+    return "\n".join(lines)
+
+
 def vocabulary(path=VOCABULARY):
     """The words of docs/reference/vocabulary.yaml."""
     import yaml  # only to generate the pages
@@ -490,13 +523,33 @@ def vocabulary_page(words):
     return "\n".join(lines)
 
 
+def _see_link(target):
+    """A link of the glossary (docs/glossary.md): "schema:<definition>" is a definition of the JSON Schema of the v2 format,
+    "<page>[#anchor]|<title>" a page of the site."""
+    if target.startswith("schema:"):
+        name = target[len("schema:"):]
+        return "[`%s`](reference/format-v2-schema.md#%s)" % (name, name)
+    page, title = target.split("|", 1)
+    return "[%s](%s)" % (title, page)
+
+
 def glossary_page(words):
+    """A Sphinx glossary: each word is a term that other pages link to (docs/conf.py links the first use of a word on each page,
+    with its meaning as the tooltip)."""
     glossary = words["glossary"]
-    lines = ["# Glossary", "", NOTICE + " The words are in `docs/reference/vocabulary.yaml`.", "", glossary["intro"].strip(), "",
-             "| Word | Meaning | Term of the standard | Source |", "|---|---|---|---|"]
+    lines = ["# Glossary", "", NOTICE + " The words are in `docs/reference/vocabulary.yaml`.", "", glossary["intro"].strip(),
+             "A link in `code` goes to the key of the [JSON Schema](reference/format-v2-schema.md) of the v2 format.", "",
+             "```{glossary}"]
     for w in sorted(glossary["words"], key=lambda w: w["word"].lower()):
-        lines.append("| %s | %s | %s | %s |" % (w["word"], _cell(w["meaning"]), _cell(w.get("standard", "")), _cell(w["source"])))
-    lines.append("")
+        lines += [w["word"], "  " + w["meaning"].strip().replace("\n", " "), ""]
+        about = []
+        if w.get("standard"):
+            about.append("*Term of the standard:* " + w["standard"])
+        about.append("*Source:* " + w["source"])
+        if w.get("see"):
+            about.append("*See:* " + " · ".join(_see_link(t) for t in w["see"]))
+        lines += ["  " + ". ".join(about), ""]
+    lines[-1:] = ["```", ""]
     return "\n".join(lines)
 
 
@@ -508,7 +561,7 @@ def pages(data=DATA):
     written = published_examples()
     words = vocabulary()
     out = {"methods/index.md": index_page(specs), "diagnostics.md": diagnostics_page(), "engine-preferences.md": preferences_page(),
-           "format-v2-schema.md": schema_page(), "vocabulary.md": vocabulary_page(words), "../glossary.md": glossary_page(words)}
+           "format-v2-schema.md": schema_page(), "batch-schema.md": batch_schema_page(), "vocabulary.md": vocabulary_page(words), "../glossary.md": glossary_page(words)}
     for s in specs:
         out["methods/%s.md" % s["id"]] = method_page(s, found.get(_key(s)), [o for o in catalog if o["same_as"] == s["id"]], written.get(s["id"]), data)
     for g, members in groups(specs).items():

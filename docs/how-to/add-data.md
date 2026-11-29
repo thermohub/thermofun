@@ -5,11 +5,23 @@
 
 # Add data to ThermoFun
 
+**Related:** [Tutorial 2: Load data](../tutorials/02-load-data.md) · [The v2 format](../reference/format-v2.md) and its [JSON Schema](../reference/format-v2-schema.md) (every key of a file) · [Paths and rules](../reference/paths-and-rules.md) · [Allowed words](../reference/vocabulary.md) · [Parameters of all methods](../reference/method-parameters.md) · [Validate data](validate-data.md) · [Units](../reference/units.md)
+
 This page tells you how the data of ThermoFun is arranged, and how you add your own data.
 
-**You need:** ThermoFun built from the branch `v2`, and Python. You do not need other packages.
+**Before you write data, look for a database.** Databases curated by experts, such as SUPCRT, Cemdata, PSI/Nagra and NASA,
+are distributed as thermodynamic datasets of [ThermoHub](https://github.com/thermohub/thermohubclient), and more will be. Several
+come with ThermoFun in `Resources/databases/`. Add your own data when your substances are not there, or to change or extend a
+database.
 
-`pytests/test_add_data_guide.py` runs every example of this page and checks the method tables against the code.
+**You need:** ThermoFun and Python. You do not need other packages.
+
+Every key that a file can have is in the [JSON Schema](../reference/format-v2-schema.md) of the v2 format. Point your editor to it
+to have the keys completed and checked as you type. In VS Code with the YAML extension, make this the first line of the file:
+
+```text
+# yaml-language-server: $schema=https://raw.githubusercontent.com/thermohub/thermofun/master/ThermoFun/IO/V2/thermohub.schema.json
+```
 
 ## 1. How the data is arranged
 
@@ -39,6 +51,7 @@ ThermoFun finds the format itself. A file with the key `thermohub` at the top is
 
 | You have | Do this |
 |---|---|
+| No file yet | Start from a template: `tf.records.template("substance-mineral")` (below). |
 | Many records | Write a v2 file. Load it with `Database("file.yaml")` or `ThermoEngine("file.yaml")`. |
 | A second file for a database | Call `database.appendData("file.yaml")`. |
 | One new record, as text | Call `database.addSubstance(text)`. It also accepts a `Substance`. The call does not replace a record. |
@@ -49,7 +62,61 @@ ThermoFun finds the format itself. A file with the key `thermohub` at the top is
 
 `addReaction`, `setReaction`, `addElement` and `setElement` do the same for the other records.
 
-The Python record builders are not available yet.
+In a program, `tf.records.substance(...)` (and `reaction`, `element`) builds a record field by field.
+
+**Start from a template.** A record template is a file or a record with a placeholder `<...>` for each value to give: the text
+in it says what, and the unit of a number. `tf.records.catalog()` lists them, and `tf.methods.template(id)` gives one method with
+its parameters. Save the text to a file, replace each `<...>`, and load it; a placeholder left is an error that names its path
+(V2-TPL-001).
+
+```python
+import thermofun as tf
+
+print([row["name"] for row in tf.records.catalog()])
+print(tf.records.template("substance-mineral"))
+```
+
+Output:
+
+```text
+['database', 'element', 'reaction-logk', 'substance-aqueous', 'substance-from-reaction', 'substance-gas', 'substance-mineral']
+# A mineral: Cp = a0 + a1 T + a2/T2 + a3/T^0.5 (CpPolynomial), and a constant volume.
+record_type: substance
+symbol: <symbol>
+formula: <formula>
+class: component
+aggregate_state: crystal
+standard_state_properties: {G: <J/mol>, H: <J/mol>, S: <J/(mol K)>, Cp: <J/(mol K)>, V: <m3/mol>}
+methods:
+  - method: CpPolynomial
+    segments:   # one for each T interval of the polynomial
+      - {t_min: <K>, t_max: <K>, parameters: {a0: <J/(mol K)>, a1: <J/(mol K2)>, a2: <J K/mol>, a3: <J/(mol K^0.5)>}}
+  - method: ConstantVolume
+
+```
+
+```python
+print(tf.methods.template("HKF88"))
+```
+
+Output:
+
+```text
+# Revised HKF equation of state. Parameters in SI; give units: {...} next to parameters for other units.
+method: HKF88
+parameters:
+    a1: <J/(mol.Pa)>
+    a2: <J/mol>
+    a3: <J.K/(mol.Pa)>
+    a4: <J.K/mol>
+    c1: <J/(mol.K)>
+    c2: <J.K/mol>
+    omega: <J/mol>
+
+```
+
+Templates of your own go in the folder `records` of a folder of `THERMOFUN_TEMPLATE_PATH` (the batch templates are in the folder
+itself).
 
 **Save a database.** `database.save("file.yaml")` writes all records in the v2 format, as YAML or as JSON by the name of the file. It also converts a
 legacy file to v2:
@@ -93,7 +160,7 @@ Write this file:
 
 <!-- file: small.yaml -->
 ```yaml
-thermohub: 2.0.0-draft.1
+thermohub: 2.0
 substances:
   Corundum:
     formula: Al2O3
@@ -126,7 +193,7 @@ assert abs(result.gibbs_energy.val + 1586508.58) < 0.01      # J/mol
 ```
 -->
 
-The results of the engine have volumes in J/bar: `result.volume.val` is 2.558 for this record.
+The results of the engine are in SI: `result.volume.val` is 2.558e-05 m3/mol for this record ([Units](../reference/units.md)).
 
 A record with no method and no reaction has its reference properties at all T and P.
 
@@ -181,7 +248,7 @@ or in a method. The inner block replaces the outer block for the same dimension.
 
 <!-- file: units.yaml -->
 ```yaml
-thermohub: 2.0.0-draft.1
+thermohub: 2.0
 units: {energy: cal}                 # G, H in cal/mol and S, Cp in cal/(mol K) in all this file
 substances:
   Lime:
@@ -268,7 +335,7 @@ Give only one of `parameters`, `segments` and `table`.
 
 <!-- file: mineral.yaml -->
 ```yaml
-thermohub: 2.0.0-draft.1
+thermohub: 2.0
 substances:
   Quartz:
     formula: SiO2
@@ -302,7 +369,7 @@ gives. Parameter values are usually in cal and bar, so give a `units` block in t
 
 <!-- file: aqueous.yaml -->
 ```yaml
-thermohub: 2.0.0-draft.1
+thermohub: 2.0
 substances:
   H2O@:
     formula: H2O@
@@ -365,9 +432,9 @@ energy reference, and the electron from the standard hydrogen electrode: 1/2 of 
 are not used (`validate` warns for H+, `CNV-007`). To give your own values of H+ and e-, declare `energy_reference: {ions: none}` in the record or the dataset.
 
 ```python
-hydrogen = tf.Database("thermohub: 2.0.0-draft.1\nsubstances:\n  H+: {formula: H+, class: aqueous_solute, aggregate_state: aqueous}\n")
+hydrogen = tf.Database("thermohub: 2.0\nsubstances:\n  H+: {formula: H+, class: aqueous_solute, aggregate_state: aqueous}\n")
 print(tf.ThermoEngine(hydrogen).thermoPropertiesSubstance(400.0, 1e6, "H+").gibbs_energy.val)
-other = tf.Database("""thermohub: 2.0.0-draft.1
+other = tf.Database("""thermohub: 2.0
 substances:
   H+:
     formula: H+
@@ -410,7 +477,7 @@ With `False` and `True`, G stays G(T, Pr), the standard state. H and S keep the 
 
 <!-- file: gas.yaml -->
 ```yaml
-thermohub: 2.0.0-draft.1
+thermohub: 2.0
 substances:
   CO2:
     formula: CO2
@@ -468,7 +535,7 @@ The catalog says for each method if it depends on T, P or both: `tf.methods.cata
 
 <!-- file: defined.yaml -->
 ```yaml
-thermohub: 2.0.0-draft.1
+thermohub: 2.0
 substances:
   A:
     formula: Ca
@@ -516,7 +583,7 @@ assert b.route.by == "reaction"
 
 <!-- file: table.yaml -->
 ```yaml
-thermohub: 2.0.0-draft.1
+thermohub: 2.0
 substances:
   T:
     formula: Ca
@@ -568,7 +635,7 @@ pressure correction, also if it gives `dV`.**
 
 <!-- file: reaction.yaml -->
 ```yaml
-thermohub: 2.0.0-draft.1
+thermohub: 2.0
 reactions:
   fixed:
     equation: A = B
@@ -609,7 +676,7 @@ must be in the database.
 
 <!-- file: dataset.yaml -->
 ```yaml
-thermohub: 2.0.0-draft.1
+thermohub: 2.0
 thermodataset:
   symbol: my-data
   name: My dataset
@@ -666,7 +733,7 @@ value in the file replaces a value in a file that it includes.
 
 <!-- file: part.yaml -->
 ```yaml
-thermohub: 2.0.0-draft.1
+thermohub: 2.0
 substances:
   First:
     formula: Ca
@@ -675,7 +742,7 @@ substances:
 
 <!-- file: main.yaml -->
 ```yaml
-thermohub: 2.0.0-draft.1
+thermohub: 2.0
 include: [part.yaml]
 substances:
   Second:
@@ -722,7 +789,7 @@ values, and `matrix` is their covariance in SI units.
 
 <!-- file: covariance.yaml -->
 ```yaml
-thermohub: 2.0.0-draft.1
+thermohub: 2.0
 substances:
   X:
     formula: Ca
@@ -858,7 +925,7 @@ A reaction and a substance can define each other. If a reaction with `reactants`
 
 ## 11. Use the old setters
 
-Old programs can still build records with setters. These calls are deprecated in version 1.0. New data must use a file.
+Old programs can still build records with setters. These calls are deprecated in version 2.0. New data must use a file.
 
 ```python
 s = tf.Substance()
@@ -891,7 +958,7 @@ Warnings go to the log and to `loadDiagnostics()`.
 
 <!-- file: problem.yaml -->
 ```yaml
-thermohub: 2.0.0-draft.1
+thermohub: 2.0
 substances:
   A:
     formula: Ca
@@ -927,7 +994,7 @@ A load cannot see some problems, because a record can come from another file. `d
 defining reactions, a missing parameter, a covariance matrix that is wrong.
 
 ```python
-checked = tf.Database("thermohub: 2.0.0-draft.1\nsubstances:\n  A: {defining_reaction: nothing, standard_state_properties: {G: 1}}\n").validate()
+checked = tf.Database("thermohub: 2.0\nsubstances:\n  A: {defining_reaction: nothing, standard_state_properties: {G: 1}}\n").validate()
 ```
 
 <!-- check

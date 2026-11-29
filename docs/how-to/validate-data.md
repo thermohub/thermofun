@@ -40,7 +40,7 @@ This file names a method that does not exist:
 
 <!-- file: bad.yaml -->
 ```yaml
-thermohub: 2.0.0-draft.1
+thermohub: 2.0
 substances:
   X:
     formula: Ca

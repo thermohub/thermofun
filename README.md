@@ -15,7 +15,7 @@ status. It is a C++ library with a Python package, and is used by GEMS3K, GEM-Se
 - **Units:** SI in and out: T in K, P in Pa, energies in J/mol, V in m3/mol.
 
 **[Documentation](docs/index.md):** tutorials, how-to pages, the format and the methods.
-Coming from a version before 1.0: read [Migrate from the old API](docs/how-to/migrate-from-the-old-api.md) and the
+Coming from a version before 2.0: read [Migrate from the old API](docs/how-to/migrate-from-the-old-api.md) and the
 [CHANGELOG](CHANGELOG.md). Some results change, and the volume is now in m3/mol.
 
 If you use ThermoFun in your work, please cite the [JOSS paper](https://doi.org/10.21105/joss.04624).
@@ -25,7 +25,7 @@ If you use ThermoFun in your work, please cite the [JOSS paper](https://doi.org/
 A record in format 2.0, in the file `calcite.yaml`:
 
 ```yaml
-thermohub: 2.0.0-draft.1
+thermohub: 2.0
 substances:
   Calcite:
     formula: CaCO3

@@ -14,7 +14,7 @@ kernelspec:
 
 # 3. Change the models
 
-This page is the Jupyter notebook [`03-change-models.ipynb`](https://github.com/thermohub/thermofun-jupyter/blob/dev-v2/thermofun-basics/03-change-models.ipynb) of [thermofun-jupyter](https://github.com/thermohub/thermofun-jupyter/tree/dev-v2/thermofun-basics), which also has the data files it reads: download them into one folder to run it.
+This page is the Jupyter notebook [`03-change-models.ipynb`](https://github.com/thermohub/thermofun-jupyter/blob/master/thermofun-basics/03-change-models.ipynb) of [thermofun-jupyter](https://github.com/thermohub/thermofun-jupyter/tree/master/thermofun-basics). [Run it on binder](https://mybinder.org/v2/gh/thermohub/thermofun-jupyter/master?labpath=thermofun-basics%2F03-change-models.ipynb) in your browser, with nothing to install, or download the notebook and the data files it reads into one folder.
 
 You learn which models there are, how a record combines them, and how to change the model of a record and the options of the engine.
 
@@ -94,10 +94,22 @@ The reasons are in [How methods combine](../reference/how-methods-combine.md).
 
 ## How much each method adds
 
-`routeTable` gives the route at as many T and P as you like, one row for each point. A column such as `LandauHP98:G` is what that method contributed to G, in J/mol. A conversion after the methods (a convention of the results, an option of gases) has its own column, `<what>(<detail>):G`. The columns of a property add up to its value `G`. A method that sets a property (the base method) also removes what was there before it, so its column holds the whole value.
+`routeTable` gives the route at as many T and P as you like, one row for each point. Print the names of the columns first:
 
 ```{code-cell} ipython3
 contributions = pd.DataFrame(mineral_engine.routeTable([473.15, 800.0, 1300.0], 1e7, "Calcite"))
+print(list(contributions.columns))
+```
+
+The names are made from the route of the record (`engine.route("Calcite")` lists its methods; all rules are in [Routes](../reference/routes.md#at-many-points)):
+
+- `G`, `H`, `S`, `Cp`, `V`: the result;
+- `<method>:<property>`, such as `LandauHP98:G`: what that method contributed to the property, in J/mol for G;
+- `<what>(<detail>):<property>`: a conversion after the methods (a convention of the results, an option of gases).
+
+The columns of a property add up to its value `G`. A method that sets a property (the base method) also removes what was there before it, so its column holds the whole value. Choose the columns you want:
+
+```{code-cell} ipython3
 contributions[["T", "G", "CpPolynomial:G", "LandauHP98:G", "MurnaghanHP98:G"]]
 ```
 
@@ -108,7 +120,13 @@ assert abs(contributions["G"][0] - contributions[["CpPolynomial:G", "LandauHP98:
 
 ## Look inside a method
 
-A model is made of parts. A method can give two kinds: **terms**, the named parts of its contribution to one property, and **variables**, the quantities of the model that the terms come from. `HKF88`, the model of aqueous species, has the Born terms of G, H, S, Cp and V as terms, and the g function, the effective radius of the ion and the Born coefficient as variables. The names and units are on the [page of the method](../reference/methods/HKF88.md), and in `tf.methods.catalog("HKF88")`.
+A model is made of parts. A method can give two kinds: **terms**, the named parts of its contribution to one property, and **variables**, the quantities of the model that the terms come from. `HKF88`, the model of aqueous species, has the Born terms of G, H, S, Cp and V as terms, and the g function, the effective radius of the ion and the Born coefficient as variables. The columns are named `<method>:<name>`. The names, units and meaning are on the [page of the method](../reference/methods/HKF88.md), and in the catalog:
+
+```{code-cell} ipython3
+hkf88 = tf.methods.catalog("HKF88")
+print([term["name"] for term in hkf88["terms"]])
+print([variable["name"] for variable in hkf88["variables"]])
+```
 
 ```{code-cell} ipython3
 aqueous = tf.ThermoEngine(AQ)
@@ -131,7 +149,7 @@ The g function is 0 at low T and becomes negative at high T, where it shrinks th
 
 ## Change the model of a record
 
-Methods are data. A value of a record is found by its **path**: the section, the symbol of the record, and the keys, for example `/substances/H2O@/methods`. `get` reads it, and `set` changes it in the database. Make the engine after the change.
+Methods are data. A value of a record is found by its **path**: the section, the symbol of the record, and the keys, for example `/substances/H2O@/methods`. `get` reads it, and `set` changes it in the database. Make the engine after the change. All rules are in [Paths and rules](../reference/paths-and-rules.md).
 
 Here water gets another dielectric model, `HelgesonKirkham74`, in place of the model of the record. The dielectric model changes the volume and the heat capacity of a dissolved ion. Use the model that the parameters of the ion were fitted with.
 

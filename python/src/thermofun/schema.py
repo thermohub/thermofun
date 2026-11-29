@@ -168,7 +168,8 @@ def document():
         "type": "object",
         "required": ["thermohub"],
         "properties": {
-            "thermohub": {"type": "string", "pattern": r"^2\.", "description": "The version of the format."},
+            "thermohub": {"oneOf": [{"type": "string", "pattern": r"^2\."}, {"type": "number", "minimum": 2, "exclusiveMaximum": 3}],
+                          "description": "The version of the format, for example 2.0 (YAML reads it as a number, and that is allowed)."},
             "generator": STRING, "thermodataset": REF("thermodataset"), "units": REF("units"),
             "include": {"oneOf": [STRING, STRINGS]},
             "elements": section("element"), "substances": section("substance"), "reactions": section("reaction"),

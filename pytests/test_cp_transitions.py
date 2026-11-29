@@ -12,7 +12,7 @@ import thermofun as tf
 def database(transitions):
     segment = lambda lo, hi, a0: "{t_min: %s, t_max: %s, parameters: {a0: %s, a1: 0.01}}" % (lo, hi, a0)
     return "\n".join([
-        "thermohub: 2.0.0-draft.1",
+        "thermohub: 2.0",
         "substances:",
         "  X:",
         "    formula: SiO2",

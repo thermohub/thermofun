@@ -1,5 +1,5 @@
 {
- "thermohub": "2.0.0-draft.1",
+ "thermohub": "2.0",
  "thermodataset": {
   "symbol": "projectrecords",
   "name": "Records of the project scope",

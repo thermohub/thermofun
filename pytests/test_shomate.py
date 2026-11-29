@@ -61,7 +61,7 @@ def engine(name):
                  "energy_reference": {"elements": "benson_helgeson"},   # no conversion: the test has no elements
                  "methods": [{"method": "Shomate", "segments": [
                      {"t_min": p["t_min"], "t_max": p["t_max"], "parameters": {n: p[n] for n in LETTERS}} for p in pieces]}]}
-    doc = {"thermohub": "2.0.0-draft.1", "methods": {"Shomate": BUILT}, "substances": {name: substance}}
+    doc = {"thermohub": "2.0", "methods": {"Shomate": BUILT}, "substances": {name: substance}}
     e = tf.ThermoEngine(tf.Database(json.dumps(doc)))
     p = e.preferences
     p.enable_memoize = False
@@ -97,7 +97,7 @@ def engine_with_elements(name, energy_reference="assigned_enthalpy", elements=Tr
                  "energy_reference": {"elements": energy_reference},
                  "methods": [{"method": "Shomate", "segments": [
                      {"t_min": p["t_min"], "t_max": p["t_max"], "parameters": {n: p[n] for n in LETTERS}} for p in pieces]}]}
-    doc = {"thermohub": "2.0.0-draft.1", "methods": {"Shomate": BUILT}, "substances": {name: substance}}
+    doc = {"thermohub": "2.0", "methods": {"Shomate": BUILT}, "substances": {name: substance}}
     if elements:
         doc["elements"] = DATA["elements"]
     e = tf.ThermoEngine(tf.Database(json.dumps(doc)))

@@ -40,7 +40,7 @@ def engine():
     water = {"formula": "H2O@", "class": "water_solvent", "aggregate_state": "aqueous",
              "standard_state_properties": {"G": -237181.0, "H": -285881.0, "S": 69.92},
              "methods": [{"method": "WaterHGK84"}, {"method": "JohnsonNorton91"}]}
-    return tf.ThermoEngine(tf.Database(json.dumps({"thermohub": "2.0.0-draft.1", "substances": {"H2O@": water, "UO2+2": uo2}})))
+    return tf.ThermoEngine(tf.Database(json.dumps({"thermohub": "2.0", "substances": {"H2O@": water, "UO2+2": uo2}})))
 
 
 def key(name):

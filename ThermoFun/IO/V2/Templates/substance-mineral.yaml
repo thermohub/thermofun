@@ -1,0 +1,12 @@
+# A mineral: Cp = a0 + a1 T + a2/T2 + a3/T^0.5 (CpPolynomial), and a constant volume.
+record_type: substance
+symbol: <symbol>
+formula: <formula>
+class: component
+aggregate_state: crystal
+standard_state_properties: {G: <J/mol>, H: <J/mol>, S: <J/(mol K)>, Cp: <J/(mol K)>, V: <m3/mol>}
+methods:
+  - method: CpPolynomial
+    segments:   # one for each T interval of the polynomial
+      - {t_min: <K>, t_max: <K>, parameters: {a0: <J/(mol K)>, a1: <J/(mol K2)>, a2: <J K/mol>, a3: <J/(mol K^0.5)>}}
+  - method: ConstantVolume

@@ -45,3 +45,16 @@ def test_each_word_of_the_glossary_has_a_meaning_and_a_source_once():
                                   "Result table", "Provenance", "Model parameter", "Water anchor", "Electron", "Hydrogen ion", "Standard state"])
 def test_the_words_of_the_decisions_are_there(word):
     assert word in [w["word"] for w in WORDS["glossary"]["words"]]
+
+
+def test_each_link_of_the_glossary_leads_somewhere():
+    import json
+    schema = json.loads((ROOT / "ThermoFun" / "IO" / "V2" / "thermohub.schema.json").read_text())
+    definitions = set(schema.get("$defs", {})) | {"document"}
+    for w in WORDS["glossary"]["words"]:
+        for target in w.get("see", []):
+            if target.startswith("schema:"):
+                assert target[len("schema:"):] in definitions, (w["word"], target)
+            else:
+                page, title = target.split("|", 1)
+                assert title and (ROOT / "docs" / page.split("#")[0]).exists(), (w["word"], target)

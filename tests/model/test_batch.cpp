@@ -13,7 +13,7 @@ void runBatch()
 {
     using namespace ThermoFun;
 
-    const std::string data = R"({"thermohub": "2.0.0-draft.1", "substances": {"X": {"formula": "Ca", "class": "component", "aggregate_state": "crystal",
+    const std::string data = R"({"thermohub": "2.0", "substances": {"X": {"formula": "Ca", "class": "component", "aggregate_state": "crystal",
         "standard_state_properties": {"G": -1000.0, "H": -900.0, "S": 10.0, "Cp": 10.0, "V": 1e-5}, "methods": [{"method": "ConstantCp"}, {"method": "ConstantVolume"}]}}})";
     Database database(data);
 
@@ -91,7 +91,7 @@ void runBatch()
     CHECK(blank.run().at("b").rows().size() == 1);
 
     // a rule instead of a list, from a template and settings of another
-    const std::string more = R"({"thermohub": "2.0.0-draft.1", "substances": {
+    const std::string more = R"({"thermohub": "2.0", "substances": {
         "Y": {"formula": "Na", "class": "component", "aggregate_state": "crystal",
               "standard_state_properties": {"G": -2000.0, "H": -1900.0, "S": 20.0, "Cp": 20.0, "V": 2e-5}, "methods": [{"method": "ConstantCp"}, {"method": "ConstantVolume"}]},
         "X": {"formula": "Ca", "class": "component", "aggregate_state": "crystal",

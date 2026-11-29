@@ -1,4 +1,4 @@
-thermohub: 2.0.0-draft.1
+thermohub: 2.0
 parameter_sets:
   PhysicalConstants_codata1986:
     method: PhysicalConstants

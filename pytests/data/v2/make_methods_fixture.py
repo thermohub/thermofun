@@ -9,7 +9,7 @@ import os
 OUT = os.path.dirname(os.path.abspath(__file__))
 
 doc = {
-    "thermohub": "2.0.0-draft.1",
+    "thermohub": "2.0",
     "thermodataset": {"symbol": "projectrecords", "name": "Records of the project scope", "solvent": "WATER"},
     "data_sources": {
         "1998HOL/POW": {"title": "An internally consistent thermodynamic data set", "year": 1998, "journal": "J. Metamorph. Geol."},
@@ -40,9 +40,9 @@ with open(os.path.join(OUT, "methods.json"), "w") as f:
     f.write("\n")
 
 bad = {
-    "V2-MTH-010-parameter-definitions": {"thermohub": "2.0.0-draft.1", "methods": {"HKF88": {
+    "V2-MTH-010-parameter-definitions": {"thermohub": "2.0", "methods": {"HKF88": {
         "operates_on": "substance", "parameter_definitions": {"zz": {"unit": "J/mol"}}}}},
-    "V2-MTH-011-operates-on": {"thermohub": "2.0.0-draft.1", "methods": {"HKF88": {"operates_on": "reaction"}}},
+    "V2-MTH-011-operates-on": {"thermohub": "2.0", "methods": {"HKF88": {"operates_on": "reaction"}}},
 }
 for name, d in bad.items():
     with open(os.path.join(OUT, "invalid", name + ".json"), "w") as f:

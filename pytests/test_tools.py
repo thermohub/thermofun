@@ -16,7 +16,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 LEGACY = ROOT / "pytests" / "test-aq17-gem-lma-thermofun.json"
 REFERENCE = ROOT / "docs" / "reference"
 DATA = str(ROOT / "Resources" / "databases")
-HEAD = {"thermohub": "2.0.0-draft.1"}
+HEAD = {"thermohub": "2.0"}
 R = 8.31451
 T0, P0 = 298.15, 1e5
 
@@ -247,9 +247,9 @@ def test_the_examples_are_read_by_the_reader():
         lines = docs.example_lines(spec, found[key])
         body = "\n".join("      " + line for line in lines)
         if key[0] == "substances":
-            text = "thermohub: 2.0.0-draft.1\nsubstances:\n  X:\n    formula: Ca\n    methods:\n" + body + "\n"
+            text = "thermohub: 2.0\nsubstances:\n  X:\n    formula: Ca\n    methods:\n" + body + "\n"
         else:
-            text = "thermohub: 2.0.0-draft.1\nreactions:\n  X:\n    equation: A = B\n    methods:\n" + body + "\n"
+            text = "thermohub: 2.0\nreactions:\n  X:\n    equation: A = B\n    methods:\n" + body + "\n"
         # the record has only this method, so it can be refused for what it lacks; never for its parameters or units
         try:
             problems = " ".join(d.code for d in tf.Database(text).loadDiagnostics())

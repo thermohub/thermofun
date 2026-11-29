@@ -147,7 +147,7 @@ def test_hydrogen_ion_electron_and_water():
     electron = engine.thermoPropertiesSubstance(373.15, 1e5, "e-").info.route
     assert electron.by == "hydrogen_electrode" and electron.needs[0].coefficient == 0.5 and electron.needs[0].route.symbol == "H2(g)"
     water = tf.ThermoEngine(AQ17).thermoPropertiesSubstance(373.15, 1e5, "H2O@").info.route
-    assert water.by == "water" and [m.method for m in water.methods] == ["WaterIAPWS95", "JohnsonNorton91"]
+    assert water.by == "methods" and [m.method for m in water.methods] == ["WaterIAPWS95", "JohnsonNorton91"]
     assert water.methods[0].contribution["G"] != 0.0 and water.methods[1].contribution["G"] == 0.0
 
 
@@ -202,9 +202,10 @@ def test_route_table_lists_go_together_and_a_wrong_length_or_part_is_an_error():
         engine.routeTable(400.0, 1e5, "Calcite", "steps")
 
 
-def test_a_record_by_water_or_reaction_has_its_source_as_a_column():
+def test_water_is_by_its_methods_and_a_record_by_reaction_has_its_source_as_a_column():
     row = tf.ThermoEngine(AQ17).routeTable(400.0, 1e7, "H2O@")[0]
     assert row["WaterIAPWS95:G"] == row["G"] and row["JohnsonNorton91:G"] == 0.0
+    assert not any(column.startswith("water:") for column in row)
     engine = tf.ThermoEngine(PSI)
     symbol = next(s for s in engine.database().getSubstancesList() if engine.route(s).by == "reaction")
     row = engine.routeTable(373.15, 1e5, symbol)[0]

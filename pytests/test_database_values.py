@@ -77,7 +77,7 @@ def test_a_wrong_path_says_what_is_wrong(path, text):
 
 
 def test_a_dict_in_the_v2_format_is_a_database():
-    database = tf.Database({"thermohub": "2.0.0-draft.1", "substances": {"A": {"formula": "Al2O3", "class": "component", "aggregate_state": "crystal",
+    database = tf.Database({"thermohub": "2.0", "substances": {"A": {"formula": "Al2O3", "class": "component", "aggregate_state": "crystal",
                                                                              "standard_state_properties": {"G": -1582000, "H": -1675700, "S": 50.92, "Cp": 79.0, "V": 2.558e-5},
                                                                              "methods": [{"method": "ConstantCp"}, {"method": "ConstantVolume"}]}}})
     assert database.getSubstancesList() == ["A"]

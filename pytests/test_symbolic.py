@@ -39,7 +39,7 @@ def record(methods):
 
 
 def engine(methods, definitions=None):
-    doc = {"thermohub": "2.0.0-draft.1", "substances": {"X": record(methods)}}
+    doc = {"thermohub": "2.0", "substances": {"X": record(methods)}}
     if definitions:
         doc["methods"] = definitions
     e = tf.ThermoEngine(tf.Database(json.dumps(doc)))
@@ -91,13 +91,13 @@ def test_the_order_of_the_methods_does_not_change_the_result():
 def test_a_bad_expression_is_reported():
     for text, code in [("a + nothing", "V2-SYM-001"), ("a +", "V2-SYM-002"), ("sin(T)", "V2-SYM-001")]:
         definition = dict(SYMBOLIC_CP, expression={"G": text})
-        doc = {"thermohub": "2.0.0-draft.1", "methods": {"MaierKelleyCp": definition},
+        doc = {"thermohub": "2.0", "methods": {"MaierKelleyCp": definition},
                "substances": {"X": record([{"method": "MaierKelleyCp", "parameters": COEFFICIENTS}])}}
         assert any(d.code == code for d in tf.Database(json.dumps(doc)).validate()), text
 
 
 def validate_codes(definition):
-    doc = {"thermohub": "2.0.0-draft.1", "methods": {"M": definition}, "substances": {"X": record([{"method": "M", "parameters": COEFFICIENTS}])}}
+    doc = {"thermohub": "2.0", "methods": {"M": definition}, "substances": {"X": record([{"method": "M", "parameters": COEFFICIENTS}])}}
     return [d.code for d in tf.Database(json.dumps(doc)).validate()]
 
 
@@ -143,7 +143,7 @@ VALUES = {"h": -20000.0, "s": 30.0, "w": 1e-5}
 
 
 def reaction_engine(definition=LINEAR_DG, parameters=VALUES):
-    doc = {"thermohub": "2.0.0-draft.1", "methods": {"LinearDG": definition},
+    doc = {"thermohub": "2.0", "methods": {"LinearDG": definition},
            "substances": {"Y": {"formula": "Ca", "class": "component", "standard_state_properties": {"G": -1000.0, "H": -900.0, "S": 10.0, "Cp": 10.0, "V": 1e-5}},
                           "Z": {"formula": "Ca", "class": "component", "defining_reaction": "R"}},
            "reactions": {"R": {"equation": "Y = Z", "methods": [{"method": "LinearDG", "parameters": parameters}]}}}
@@ -186,7 +186,7 @@ def test_a_handle_and_a_fit_on_a_parameter_of_a_reaction():
 
 def test_the_checks_of_a_method_of_a_reaction():
     def codes(definition):
-        doc = {"thermohub": "2.0.0-draft.1", "methods": {"M": definition}}
+        doc = {"thermohub": "2.0", "methods": {"M": definition}}
         return [d.code for d in tf.Database(json.dumps(doc)).validate()]
     case = {"T": 300.0, "P": 1e5, "parameters": VALUES, "expected": {"dG": 1.0}}
     assert "V2-SYM-004" in codes(dict(LINEAR_DG, tests=[case]))

@@ -160,7 +160,7 @@ def test_keys_are_in_the_order_of_the_format():
     keys = list(document)
     assert keys[:3] == ["thermohub", "generator", "thermodataset"]
     assert keys.index("elements") < keys.index("substances") < keys.index("reactions") if "reactions" in keys else True
-    written = {"thermohub": "2.0.0-draft.1", "substances": {"A": {"formula": "Ca", "standard_state_properties": {"G": {"unit": "kJ/mol", "uncertainty": 1.0, "value": 2.0}}}}}
+    written = {"thermohub": "2.0", "substances": {"A": {"formula": "Ca", "standard_state_properties": {"G": {"unit": "kJ/mol", "uncertainty": 1.0, "value": 2.0}}}}}
     quantity = json.loads(tf.Database(json.dumps(written)).toJson())["substances"]["A"]["standard_state_properties"]["G"]
     assert list(quantity) == ["value", "uncertainty", "unit"]
 
@@ -180,20 +180,20 @@ def test_the_yaml_is_short_lines_with_block_records():
 
 @pytest.mark.parametrize("word", ["Al(OH)2+", "H2O@", "Ca+2", "1998HOL/POW", "true", "null", "1.5", "1e3", "a: b", "# x", "x #y", "-5", "~", "", "é", "[a]", "{a}", "O2(g)", "yes"])
 def test_a_word_reads_back_from_yaml(word):
-    document = {"thermohub": "2.0.0-draft.1", "substances": {"A": {"name": word, "formula": "Ca", "standard_state_properties": {"G": 1}}}}
+    document = {"thermohub": "2.0", "substances": {"A": {"name": word, "formula": "Ca", "standard_state_properties": {"G": 1}}}}
     db = tf.Database(json.dumps(document))
     assert tf.Database(db.toYaml()).getSubstance("A").name() == word
 
 
 @pytest.mark.parametrize("symbol", ["Al(OH)2+", "H2O@", "Fe|3|2O4", "1.5", "true", "A B", "a:b", "#x"])
 def test_a_symbol_reads_back_from_yaml(symbol):
-    db = tf.Database(json.dumps({"thermohub": "2.0.0-draft.1", "substances": {symbol: {"formula": "Ca", "standard_state_properties": {"G": 1}}}}))
+    db = tf.Database(json.dumps({"thermohub": "2.0", "substances": {symbol: {"formula": "Ca", "standard_state_properties": {"G": 1}}}}))
     assert tf.Database(db.toYaml()).getSubstancesList() == [symbol]
 
 
 def test_values_with_uncertainty_units_and_metadata_read_back():
     q = {"value": -237.183, "unit": "kJ/mol", "uncertainty": {"expanded": 0.2, "coverage_factor": 2, "distribution": "normal"}, "quality": "core", "origin": "calculated", "source": "2018LOT/MAT"}
-    document = {"thermohub": "2.0.0-draft.1", "substances": {"A": {"formula": "Ca", "standard_state_properties": {"G": q, "H": {"value": 1.0, "unit": "kcal/mol", "uncertainty": 0.0}}}}}
+    document = {"thermohub": "2.0", "substances": {"A": {"formula": "Ca", "standard_state_properties": {"G": q, "H": {"value": 1.0, "unit": "kcal/mol", "uncertainty": 0.0}}}}}
     db = tf.Database(json.dumps(document))
     again = tf.Database(db.toYaml())
     a, b = db.getSubstance("A").record(), again.getSubstance("A").record()
@@ -217,7 +217,7 @@ def test_project_records_read_back():
 
 
 def test_implementation_interpolation_covariance_and_unknown_keys_read_back():
-    document = {"thermohub": "2.0.0-draft.1",
+    document = {"thermohub": "2.0",
                 "substances": {"A": {"formula": "Ca", "_mine": 1, "standard_state_properties": {"G": {"value": 1.0, "uncertainty": 1.0}, "H": {"value": 2.0, "uncertainty": 1.0}},
                                      "covariances": [{"paths": ["/standard_state_properties/G", "/standard_state_properties/H"], "matrix": [[1.0, 0.5], [0.5, 1.0]]}],
                                      "methods": [{"method": "ConstantCp", "_note": "x"}]}},
@@ -254,7 +254,7 @@ def test_save_to_a_place_that_does_not_exist_gives_an_error(tmp_path):
 def test_a_uniform_uncertainty_is_read_by_its_half_width_and_written_back():
     """distribution: uniform with half_width a means u = a/sqrt(3) (GUM; review of v2, Q8, decision 9)."""
     q = {"value": -1.2e6, "uncertainty": {"half_width": 3000, "distribution": "uniform"}}
-    db = tf.Database(json.dumps({"thermohub": "2.0.0-draft.1", "substances": {"A": {"formula": "Ca", "standard_state_properties": {"G": q}}}}))
+    db = tf.Database(json.dumps({"thermohub": "2.0", "substances": {"A": {"formula": "Ca", "standard_state_properties": {"G": q}}}}))
     g = db.getSubstance("A").record().standard_state_properties[tf.PropertyName.G]
     assert g.uncertainty.standard == pytest.approx(3000 / 3 ** 0.5, rel=1e-15)
     written = json.loads(db.toJson(False))["substances"]["A"]["standard_state_properties"]["G"]["uncertainty"]
@@ -264,7 +264,7 @@ def test_a_uniform_uncertainty_is_read_by_its_half_width_and_written_back():
 def test_standard_state_convention_is_not_read_and_a_label_with_1atm_sets_the_pressure():
     record = {"formula": "CO2", "class": "gas_fluid", "aggregate_state": "gas", "standard_state_convention": "IUPAC_1atm",
               "standard_state_properties": {"G": 1}}
-    db = tf.Database(json.dumps({"thermohub": "2.0.0-draft.1", "substances": {"A": record}}))
+    db = tf.Database(json.dumps({"thermohub": "2.0", "substances": {"A": record}}))
     assert "V2-KEY-003" in {d.code for d in db.loadDiagnostics().all()}
     assert db.getSubstance("A").record().convention.standard_state.pressure == 101325.0
     assert "standard_state_convention" not in db.toJson(False)
@@ -272,6 +272,6 @@ def test_standard_state_convention_is_not_read_and_a_label_with_1atm_sets_the_pr
 
 def test_degrees_of_freedom_are_not_read():
     q = {"value": 1.0, "uncertainty": {"standard": 0.1, "degrees_of_freedom": 12}}
-    db = tf.Database(json.dumps({"thermohub": "2.0.0-draft.1", "substances": {"A": {"formula": "Ca", "standard_state_properties": {"G": q}}}}))
+    db = tf.Database(json.dumps({"thermohub": "2.0", "substances": {"A": {"formula": "Ca", "standard_state_properties": {"G": q}}}}))
     assert "V2-UNC-006" in {d.code for d in db.loadDiagnostics().all()}
     assert "degrees_of_freedom" not in db.toJson(False)

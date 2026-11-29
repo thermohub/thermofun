@@ -136,9 +136,13 @@ auto cpPolynomial(SubstanceState<Scalar>& state, const SubstanceInputs<Scalar>& 
         errorModelParameters("Cp empirical coefficients", what, __LINE__, __FILE__);
         return;
     }
-    for (size_t i = 0; i < data.intervals.size(); ++i)
-        if (!std::isfinite(data.intervals[i].first) || !std::isfinite(data.intervals[i].second) || data.intervals[i].first >= data.intervals[i].second ||
-            (i > 0 && data.intervals[i].first < data.intervals[i - 1].second))
+    // a bound not written is open (-inf, +inf): allowed below the first segment and above the last; the boundaries between two
+    // segments are where the integration changes coefficients, so they must be numbers
+    const auto n = data.intervals.size();
+    for (size_t i = 0; i < n; ++i)
+        if (std::isnan(data.intervals[i].first) || std::isnan(data.intervals[i].second) ||
+            (i > 0 && !std::isfinite(data.intervals[i].first)) || (i + 1 < n && !std::isfinite(data.intervals[i].second)) ||
+            data.intervals[i].first >= data.intervals[i].second || (i > 0 && data.intervals[i].first < data.intervals[i - 1].second))
         {
             errorModelParameters("Cp temperature intervals", what, __LINE__, __FILE__);
             return;

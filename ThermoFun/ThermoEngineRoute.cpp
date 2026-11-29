@@ -242,7 +242,7 @@ auto ThermoEngine::Impl::routeOfSubstance(const std::string& symbol, std::vector
     else if (isWater)
     {
         const auto solvent = boundSolvent(substance);
-        route->by = solvent->equation_of_state ? "water" : "reference";
+        route->by = solvent->equation_of_state ? "methods" : "reference";
         route->methods = waterMethods(*record, std::numeric_limits<double>::quiet_NaN(), 0.0);
     }
     else

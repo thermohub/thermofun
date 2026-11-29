@@ -39,6 +39,9 @@ constexpr int knownMinor = 0;
 void report(Context& c, Severity severity, const char* code, const std::string& record, const std::string& path,
             const std::string& message);
 
+/// V2-TPL-001 for each key or text value <...> left from a template, with its path
+void reportPlaceholders(Context& c, const json& node, const std::string& path);
+
 // the nlohmann type of Normalize is json; this file uses ordered_json to keep the order of a map: convert
 auto plain(const json& node) -> nlohmann::json;
 
@@ -153,6 +156,10 @@ auto readOne(const std::string& text, Diagnostics& diagnostics, Reader reader) -
         report(c, Severity::Error, "V2-ID-001", "", "/", "The text is not JSON.");
         return Record{};
     }
+    reportPlaceholders(c, node, "");
+    for (const auto& d : diagnostics.all())
+        if (d.code == "V2-TPL-001")
+            return Record{};
     UnitScope scope;
     return reader(c, node, std::string(), scope, "");
 }

@@ -130,6 +130,7 @@ void ThermoFun::exportBatch(py::module& m)
         .def_static("fromText", &BatchSetup::fromText, "From YAML or JSON text")
         .def_static("fromFile", &BatchSetup::fromFile, "From a file")
         .def_static("fromTemplate", &BatchSetup::fromTemplate, "From a batch template")
+        .def_static("schema", &BatchSetup::schema, "The JSON Schema of a batch setup and of the rules, as JSON text")
         .def_static("catalog", [](const std::string& name) -> py::object {
                 const auto rowOf = [](const BatchTemplateInfo& t) {
                     py::dict row;
@@ -172,7 +173,7 @@ void ThermoFun::exportBatch(py::module& m)
         .def("setJson", &BatchSetup::set, py::arg("path"), py::arg("json"), "Any value by its path (a JSON pointer), as JSON text")
         .def("getJson", &BatchSetup::get, py::arg("path"), "The value at a path, as JSON text")
         .def("toYaml", &BatchSetup::toYaml)
-        .def("save", &BatchSetup::save)
+        .def("save", &BatchSetup::save, py::arg("path"), py::arg("summary") = "")
         .def("runCore", &BatchSetup::run)
         .def("batch", &BatchSetup::batch, py::arg("result") = "", "One result as a calculation of ThermoBatch")
         .def("applyTo", &BatchSetup::applyTo, py::arg("batch"), py::arg("result") = "", "Sets the units, digits and preferences of a ThermoBatch from one result");

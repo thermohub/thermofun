@@ -12,7 +12,7 @@ In Python:
 
     results = tf.batch("setup.yaml")
     results = tf.batch(template="species-properties", database="aq17-thermofun.json", substances=["Ca+2", "Calcite"])
-    setup = tf.template("blank")
+    setup = tf.batch.template("blank")
     setup.set("/database", "aq17-thermofun.json")
     results = setup.run()
     results["species"].to_text("md")
@@ -31,7 +31,7 @@ from thermofun import PyThermoFun as _tf
 
 BatchSetupError = _tf.BatchSetupError
 
-# keywords of tf.batch and tf.template: where each goes in the setup
+# keywords of tf.batch and tf.batch.template: where each goes in the setup
 _EACH_RESULT = ("substances", "reactions", "properties", "compare", "compare_difference")
 _BLOCKS = {"conditions": ("T", "P", "points", "vary_first"),
            "output": ("file", "file_format", "number_format", "digits", "units", "layout", "grid_across", "rows_by", "csv_separator", "undefined", "provenance")}
@@ -137,9 +137,10 @@ class BatchSetup:
     def __repr__(self):
         return "<BatchSetup>\n" + self.to_yaml()
 
-    def save(self, path):
-        """Writes the setup to a YAML file. Gives the path."""
-        self.core.save(os.fspath(path))
+    def save(self, path, summary=""):
+        """Writes the setup to a YAML file. Gives the path. summary: the first line, a comment that says what the setup makes;
+        saved in a folder of THERMOFUN_TEMPLATE_PATH, the file is a template and tf.batch.catalog() shows this line."""
+        self.core.save(os.fspath(path), summary)
         return path
 
     def run(self, database=None):
@@ -168,6 +169,12 @@ def catalog(name=""):
     (what it makes), blocks (database, engine, conditions, results, output: a fragment has conditions or output only), source
     (the path of its file, or "library")."""
     return _tf.BatchSetupCore.catalog(name)
+
+
+def schema():
+    """The JSON Schema (2020-12) of a batch setup and of the rules that choose records, as a dict: every key, its type, its allowed
+    words and what it does. Also in ThermoFun/Batch/batch.schema.json."""
+    return json.loads(_tf.BatchSetupCore.schema())
 
 
 def template_folders():

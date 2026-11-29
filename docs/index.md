@@ -71,7 +71,11 @@ Technical guides:
 - Formats: [the data model](reference/data-model.md), [the v2 format](reference/format-v2.md) with its [JSON Schema](reference/format-v2-schema.md), [allowed words](reference/vocabulary.md), [the legacy format](reference/legacy-format.md) and [how it differs](reference/legacy-and-v2.md).
 - [Diagnostics](reference/diagnostics.md): each code and how to correct it.
 - Results and units: [results](reference/results.md), [units](reference/units.md), [derivatives](reference/derivatives.md) and [uncertainties and rounding](reference/uncertainty.md).
-- API: [Python](reference/python-api.md) and [C++](https://docs.hdoc.io/dmiron/thermofun/search.html).
+
+## API: the classes and functions
+
+[Python](api/python/index.md) and [C++](api/cpp/index.md), by topic, generated
+from the code.
 
 ```{toctree}
 :hidden:
@@ -80,4 +84,5 @@ tutorials/index
 how-to/index
 reference/index
 glossary
+api/index
 ```

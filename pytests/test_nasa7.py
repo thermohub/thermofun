@@ -87,7 +87,7 @@ def engine(name):
                  "methods": [{"method": "NASA7", "segments": [
                      {"t_min": p["t_min"], "t_max": p["t_max"], "parameters": {n: p[n] for n in NAMES}}
                      for p in DATA["species"][name]["pieces"]]}]}
-    doc = {"thermohub": "2.0.0-draft.1", "methods": {"NASA7": BUILT}, "substances": {name: substance}}
+    doc = {"thermohub": "2.0", "methods": {"NASA7": BUILT}, "substances": {name: substance}}
     e = tf.ThermoEngine(tf.Database(json.dumps(doc)))
     p = e.preferences
     p.enable_memoize = False

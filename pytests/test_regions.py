@@ -11,7 +11,7 @@ import thermofun as tf
 def engine(water_methods):
     water = {"formula": "H2O@", "class": "water_solvent", "aggregate_state": "aqueous", "standard_state_properties": {"G": -237181},
              "methods": water_methods}
-    return tf.ThermoEngine(tf.Database({"thermohub": "2.0.0-draft.1", "substances": {"H2O@": water}}))
+    return tf.ThermoEngine(tf.Database({"thermohub": "2.0", "substances": {"H2O@": water}}))
 
 
 HGK = {"method": "WaterHGK84"}
@@ -43,12 +43,12 @@ def test_a_water_equation_in_a_region():
 
 
 def test_the_region_is_kept_when_written():
-    db = tf.Database({"thermohub": "2.0.0-draft.1", "substances": {"H2O@": {
+    db = tf.Database({"thermohub": "2.0", "substances": {"H2O@": {
         "formula": "H2O@", "class": "water_solvent", "aggregate_state": "aqueous", "standard_state_properties": {"G": -237181},
         "methods": [HGK, dict(BP, region={"t_max": 343.15, "p_min": 1.0e8}), HK]}}})
     methods = db.get("/substances/H2O@/methods")
     assert methods[1]["region"] == {"t_max": 343.15, "p_min": 1.0e8}
-    assert tf.Database({"thermohub": "2.0.0-draft.1", "substances": {"H2O@": db.get("/substances/H2O@")}}).get("/substances/H2O@/methods") == methods
+    assert tf.Database({"thermohub": "2.0", "substances": {"H2O@": db.get("/substances/H2O@")}}).get("/substances/H2O@/methods") == methods
 
 
 def test_a_region_on_a_method_of_a_substance_is_refused():
@@ -56,7 +56,7 @@ def test_a_region_on_a_method_of_a_substance_is_refused():
           "methods": [{"method": "HKF88", "region": {"t_max": 400.0},
                        "parameters": {"a1": 0.1839, "a2": -228.5, "a3": 3.256, "a4": -27260, "c1": 18.18, "c2": -29810, "omega": 33060}}]}
     with pytest.raises(RuntimeError, match="V2-MTH-027"):
-        tf.ThermoEngine(tf.Database({"thermohub": "2.0.0-draft.1", "substances": {"Na+": na}}))
+        tf.ThermoEngine(tf.Database({"thermohub": "2.0", "substances": {"Na+": na}}))
 
 
 def test_validate_finds_a_region_on_a_method_of_a_substance():
@@ -64,7 +64,7 @@ def test_validate_finds_a_region_on_a_method_of_a_substance():
     # loading a file refuses it already; a record changed after loading is checked by validate alone
     mineral = {"formula": "Ca", "class": "component", "aggregate_state": "crystal", "standard_state_properties": {"G": -1.0e6, "S": 40.0, "Cp": 25.0},
                "methods": [{"method": "ConstantCp"}]}
-    db = tf.Database({"thermohub": "2.0.0-draft.1", "substances": {"A": mineral}})
+    db = tf.Database({"thermohub": "2.0", "substances": {"A": mineral}})
     db.set("/substances/A/methods/0/region", {"t_max": 500.0})
     found = [d for d in db.validate().all() if d.code == "V2-MTH-027"]
     assert len(found) == 1 and "ConstantCp has a region" in found[0].message   # once: from the check of the methods
@@ -102,7 +102,7 @@ def test_zhang_duan_has_no_saturation_so_p_zero_goes_to_the_next_equation():
 
 
 def test_a_region_on_a_method_of_a_reaction_is_refused():
-    doc = {"thermohub": "2.0.0-draft.1",
+    doc = {"thermohub": "2.0",
            "substances": {"A": {"formula": "A", "class": "component", "aggregate_state": "crystal", "standard_state_properties": {"G": 1.0, "H": 1.0, "S": 1.0, "Cp": 1.0, "V": 1e-5}, "methods": [{"method": "ConstantCp"}]},
                           "B": {"formula": "B", "class": "component", "aggregate_state": "crystal", "standard_state_properties": {"G": 1.0, "H": 1.0, "S": 1.0, "Cp": 1.0, "V": 1e-5}, "methods": [{"method": "ConstantCp"}]}},
            "reactions": {"r": {"equation": "A = B", "methods": [{"method": "LogKConstant", "region": {"t_max": 400.0}, "parameters": {"a0": 1.0}}]}}}

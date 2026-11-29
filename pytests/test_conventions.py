@@ -15,7 +15,7 @@ R = 8.31451
 Tr, Pr = 298.15, 1e5
 LN_F = math.log(1.01325)
 LN_X = math.log(1000.0 / 18.01528)
-HEAD = {"thermohub": "2.0.0-draft.1"}
+HEAD = {"thermohub": "2.0"}
 ELEMENTS = {"Ca": 41.59, "C": 5.74, "O": 102.58, "Zz": -65.34, "H": 65.34, "Na": 51.3, "Cl": 111.54}
 ELEMENT_RECORDS = {k: {"standard_entropy": v, **({"class": "charge"} if k == "Zz" else {})} for k, v in ELEMENTS.items()}
 SIGMA_CACO3 = 41.59 + 5.74 + 3 * 102.58
@@ -706,7 +706,7 @@ def test_ions_is_read_and_written_and_checked():
 
 
 def test_an_electron_without_hydrogen_gas_and_without_values_is_an_error():
-    db = tf.Database("thermohub: 2.0.0-draft.1\nsubstances:\n  e-: {formula: \"-\", class: aqueous_solute, aggregate_state: aqueous}\n")
+    db = tf.Database("thermohub: 2.0\nsubstances:\n  e-: {formula: \"-\", class: aqueous_solute, aggregate_state: aqueous}\n")
     assert "CNV-011" in {d.code for d in db.validate().all()}
     with pytest.raises(RuntimeError, match="no H2\\(g\\)"):
         tf.ThermoEngine(db).thermoPropertiesSubstance(373.15, 1e5, "e-")

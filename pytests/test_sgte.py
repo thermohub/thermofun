@@ -59,7 +59,7 @@ def engine():
                  "methods": [{"method": "SGTE", "segments": [
                      {"t_min": p["t_min"], "t_max": p["t_max"], "parameters": {n: p[n] for n in LETTERS}} for p in DATA["base_pieces"]]},
                      {"method": "MagneticIHJ", "segments": magnetic_pieces}]}
-    doc = {"thermohub": "2.0.0-draft.1", "methods": {"SGTE": BASE, "MagneticIHJ": MAGNETIC}, "substances": {"Fe": substance}}
+    doc = {"thermohub": "2.0", "methods": {"SGTE": BASE, "MagneticIHJ": MAGNETIC}, "substances": {"Fe": substance}}
     e = tf.ThermoEngine(tf.Database(json.dumps(doc)))
     p = e.preferences
     p.enable_memoize = False

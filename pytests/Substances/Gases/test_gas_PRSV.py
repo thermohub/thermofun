@@ -29,7 +29,7 @@ class TestCpfT(unittest.TestCase):
         assert self.engine.thermoPropertiesSubstance(700+273.15, 1e9, "O2").heat_capacity_cp.val == pytest.approx(38.1507522, 1e-5, 1e-14)  # was 34.726123
 
     def test_the_implementation_gems_has_no_residual_cp(self):
-        """The values before 1.0, which are those of GEMS."""
+        """The values before 2.0, which are those of GEMS."""
         prefs = self.engine.preferences
         prefs.method_implementation = {"PRSV86": "gems"}
         self.engine.setPreferences(prefs)

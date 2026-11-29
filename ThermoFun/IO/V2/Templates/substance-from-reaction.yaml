@@ -1,0 +1,8 @@
+# A substance whose properties come from its defining reaction and the other species of that reaction.
+record_type: substance
+symbol: <symbol>
+formula: <formula>
+class: aqueous_solute
+aggregate_state: aqueous
+defining_reaction: <symbol of the reaction>
+preferred_property_source: reaction

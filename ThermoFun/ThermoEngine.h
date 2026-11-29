@@ -44,7 +44,7 @@ struct EnginePreferences
 
     /// G(T, Pr) for a gas: no RT ln(P/Pr) and no RT ln(phi) in G. For a code that adds these terms itself.
     /// The same as apply_pressure_correction_to_gas_props = false and cancel_fugacity_coefficient_in_gas_props = true,
-    /// which were the defaults before version 1.0.
+    /// which were the defaults before version 2.0.
     auto useStandardStateOfGases() -> EnginePreferences&
     {
         apply_pressure_correction_to_gas_props = false;
@@ -88,7 +88,7 @@ struct EngineConventions {
  * Threads: one engine for each thread. A calculation writes the results and settings of the engine, so an engine must not
  * be shared by threads. A copy (constructor or assignment) has its own results and settings, and shares the records.
  */
-/// Defined since 1.0: the volumes of the results (volume, reaction_volume) are in m3/mol; before, in J/bar
+/// Defined since 2.0: the volumes of the results (volume, reaction_volume) are in m3/mol; before, in J/bar
 #define THERMOFUN_VOLUME_SI 1
 
 class ThermoEngine

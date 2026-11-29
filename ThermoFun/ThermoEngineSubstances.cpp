@@ -330,7 +330,7 @@ auto ThermoEngine::Impl::thermoPropertiesSubstance(double T, double &P, const Su
             {
                 tps = solvent->equation_of_state->substanceProperties(T, P, kind.state, model::toString(waterAnchorOf(*substance.record())));
                 water_g_contains_rt_ln_p = solvent->equation_of_state->gibbsEnergyContainsRTlnP();
-                route->by = "water";
+                route->by = "methods";
                 route->methods = waterMethods(*substance.record(), T, P);
                 for (auto& m : route->methods)
                     if (const auto* spec = model::MethodCatalog::instance().find(m.method, model::OperatesOn::Substance); spec && spec->contributes_to.base)

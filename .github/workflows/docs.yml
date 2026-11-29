@@ -1,6 +1,7 @@
 name: docs
 
-# The site of the documentation: Sphinx builds docs/, and runs each tutorial with the thermofun built here.
+# The site of the documentation: Sphinx builds docs/, runs each tutorial with the thermofun built here, and Doxygen and Breathe the C++ API
+# (api/cpp/).
 # A push to v2 or master publishes it on GitHub Pages (Settings > Pages > Source: GitHub Actions).
 on:
   push:
@@ -52,6 +53,7 @@ jobs:
         shell: bash -l {0}
         run: |
           conda activate thermofun
+          conda install -n thermofun doxygen
           pip install -r docs/requirements.txt
           python -m ipykernel install --user --name python3
           python -m sphinx -W --keep-going -b html docs docs/_build/html

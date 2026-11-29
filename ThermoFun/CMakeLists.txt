@@ -46,6 +46,23 @@ foreach(file ${TABLE_TEMPLATE_FILES})
     math(EXPR TABLE_TEMPLATE_COUNT "${TABLE_TEMPLATE_COUNT} + 1")
 endforeach()
 
+# The templates of records (RecordTemplates.h) too
+file(GLOB RECORD_TEMPLATE_FILES CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/IO/V2/Templates/*.yaml)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${RECORD_TEMPLATE_FILES})
+set(RECORD_TEMPLATE_ARRAYS "")
+set(RECORD_TEMPLATE_ROWS "")
+set(RECORD_TEMPLATE_COUNT 0)
+foreach(file ${RECORD_TEMPLATE_FILES})
+    get_filename_component(name ${file} NAME)
+    file(READ ${file} hex HEX)
+    string(LENGTH "${hex}" length)
+    math(EXPR bytes "${length} / 2")
+    string(REGEX REPLACE "([0-9a-f][0-9a-f])" "0x\\1," hex "${hex}")
+    string(APPEND RECORD_TEMPLATE_ARRAYS "const unsigned char record_template_${RECORD_TEMPLATE_COUNT}[] = {${hex}};\n")
+    string(APPEND RECORD_TEMPLATE_ROWS "    {\"${name}\", record_template_${RECORD_TEMPLATE_COUNT}, ${bytes}},\n")
+    math(EXPR RECORD_TEMPLATE_COUNT "${RECORD_TEMPLATE_COUNT} + 1")
+endforeach()
+
 set(PARAMETER_SET_SOURCE ${CMAKE_CURRENT_BINARY_DIR}/BuiltinParameterFiles.cpp)
 file(CONFIGURE OUTPUT ${PARAMETER_SET_SOURCE} CONTENT "// Generated from Methods/ParameterSets: do not edit.
 namespace ThermoFun::model::detail {
@@ -58,6 +75,10 @@ namespace { @TABLE_TEMPLATE_ARRAYS@ }
 extern const BuiltinFile builtin_table_templates[] = {
 @TABLE_TEMPLATE_ROWS@};
 extern const unsigned long builtin_table_template_count = @TABLE_TEMPLATE_COUNT@;
+namespace { @RECORD_TEMPLATE_ARRAYS@ }
+extern const BuiltinFile builtin_record_templates[] = {
+@RECORD_TEMPLATE_ROWS@};
+extern const unsigned long builtin_record_template_count = @RECORD_TEMPLATE_COUNT@;
 }
 " @ONLY)
 

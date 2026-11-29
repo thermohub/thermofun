@@ -10,6 +10,7 @@ sphinx>=8
 myst-nb>=1.2
 pydata-sphinx-theme>=0.16
 sphinx-copybutton
+breathe             # the C++ API from the XML of doxygen (doxygen itself: conda install doxygen)
 jupytext
 matplotlib
 pandas

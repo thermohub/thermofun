@@ -17,6 +17,7 @@
 #include <ThermoFun/IO/Legacy/LegacyVocabulary.h>
 #include <ThermoFun/IO/V2/V2Reader.h>
 #include <ThermoFun/Model/Vocabulary.h>
+#include <ThermoFun/Batch/BatchKeys.h>
 #include <ThermoFun/Reaction.h>
 #include <ThermoFun/Substance.h>
 
@@ -29,8 +30,8 @@ namespace {
 
 using json = nlohmann::ordered_json;
 
-const std::vector<std::string> substanceKeys = {"class", "aggregate_state", "elements", "only_elements", "charge", "match", "exclude"};
-const std::vector<std::string> reactionKeys = {"elements", "only_elements", "involving", "match", "exclude"};
+const std::vector<std::string> substanceKeys = detail::batchKeyNames("substance_rule");   // Batch/BatchKeys.cpp
+const std::vector<std::string> reactionKeys = detail::batchKeyNames("reaction_rule");
 
 /// The charge is not an element of a rule.
 const std::string chargeElement = "Zz";

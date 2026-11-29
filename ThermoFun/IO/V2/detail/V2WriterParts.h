@@ -27,7 +27,7 @@ namespace ThermoFun::model::v2writer {
 
 using json = nlohmann::ordered_json;
 
-constexpr const char* formatVersion = "2.0.0-draft.1";
+constexpr const char* formatVersion = "2.0";
 
 struct Written
 {

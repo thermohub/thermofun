@@ -121,7 +121,7 @@ def test_reactions_from_their_reactants_by_the_option_property_source():
 
 
 def test_a_value_that_is_not_defined():
-    doc = {"thermohub": "2.0.0-draft.1", "substances": {"X": {"formula": "Ca", "class": "component", "standard_state_properties": {"G": -1000.0}}}}
+    doc = {"thermohub": "2.0", "substances": {"X": {"formula": "Ca", "class": "component", "standard_state_properties": {"G": -1000.0}}}}
     spec = {"database": tf.Database(json.dumps(doc)), "conditions": {"T": [298.15], "P": [1e5]}, "output": {"undefined": "n/a"},
             "results": [{"name": "t", "substances": ["X"], "properties": ["V"]}]}
     table = tf.batch(spec)["t"]
@@ -249,12 +249,12 @@ def test_the_command_writes_the_files(tmp_path, monkeypatch, capsys):
 def test_each_template_makes_its_results(tmp_path):
     catalog = tf.batch.catalog()
     names = [row["name"] for row in catalog]
-    assert len(names) == len(set(names)) and set(names) == {"species-properties", "reaction-properties", "logk-grid", "logk-saturation", "water-properties", "uncertainties", "derivatives",
+    assert len(names) == len(set(names)) and set(names) == {"species-properties", "reaction-properties", "logk-grid", "logk-saturation", "water-properties", "water-models", "uncertainties", "derivatives",
                           "model-comparison", "database-comparison", "species-grid", "blank", "conditions-grid", "conditions-reference",
                           "conditions-saturation", "output-all-digits", "output-publication"}
     calcite = "Calcite = Ca+2 + CO3-2"
     given = {"species-properties": {"substances": ["Ca+2", "Calcite"]}, "reaction-properties": {"reactions": [calcite]}, "logk-grid": {"reactions": [calcite]},
-             "logk-saturation": {"reactions": [calcite]}, "water-properties": {}, "uncertainties": {"substances": ["Ca+2"]}, "derivatives": {"substances": ["Ca+2"]},
+             "logk-saturation": {"reactions": [calcite]}, "water-properties": {}, "water-models": {}, "uncertainties": {"substances": ["Ca+2"]}, "derivatives": {"substances": ["Ca+2"]},
              "model-comparison": {"substances": ["Na+"]}, "species-grid": {"substances": ["Calcite"]}}
     for name, more in given.items():
         results = tf.batch(template=name, database=AQ, **more)
@@ -266,7 +266,7 @@ def test_each_template_makes_its_results(tmp_path):
             assert not missing, (name, missing[:2])
     second = tmp_path / "second.json"
     second.write_text(pathlib.Path(AQ).read_text())
-    made = tf.template("database-comparison", database=AQ, substances=["Calcite"])
+    made = tf.batch.template("database-comparison", database=AQ, substances=["Calcite"])
     made.set("/results/0/compare/1/database", str(second))
     assert len(made.run()["databases"].columns) == 3
 
@@ -277,7 +277,7 @@ def test_a_template_needs_your_records():
 
 
 def test_blank_has_placeholders_that_name_their_paths():
-    made = tf.template("blank")
+    made = tf.batch.template("blank")
     assert "<path of the database>" in str(made)
     with pytest.raises(tf.BatchSetupError, match=r"placeholders: /database \(<path of the database>\), /conditions/T/values/0"):
         made.run()
@@ -287,7 +287,7 @@ def test_blank_has_placeholders_that_name_their_paths():
 
 
 def test_settings_of_a_template_from_python(tmp_path):
-    made = tf.template("species-properties", database=AQ, substances=["Ca+2"])
+    made = tf.batch.template("species-properties", database=AQ, substances=["Ca+2"])
     made.property("G", unit="J/mol", digits=1)
     made.remove_property("V")
     made.add_property("A", unit="kJ/mol", digits=2)
@@ -300,7 +300,7 @@ def test_settings_of_a_template_from_python(tmp_path):
 
 
 def test_a_changed_template_can_be_kept_and_read_back(tmp_path):
-    made = tf.template("reaction-properties", database=AQ, reactions=["Calcite = Ca+2 + CO3-2"])
+    made = tf.batch.template("reaction-properties", database=AQ, reactions=["Calcite = Ca+2 + CO3-2"])
     made.property("logK", digits=5)
     path = made.save(str(tmp_path / "mine.yaml"))
     again = tf.batch.load(path)
@@ -380,3 +380,21 @@ def test_the_old_names_are_gone():
     for name in ("table", "tables", "TableSetup", "Table"):
         assert not hasattr(tf, name), name
     assert callable(tf.batch) and tf.batch.__name__ == "thermofun.batch"
+
+
+def test_replace_gives_all_the_methods_of_a_record_with_a_list():
+    setup = {"database": AQ, "conditions": {"T": [298.15, 473.15], "P": [0]},
+             "results": [{"name": "w", "substances": ["H2O@"], "properties": ["density", "epsilon"],
+                          "compare": [{"label": "a"}, {"label": "b", "replace": {"H2O@": ["WaterHGK84", {"method": "BradleyPitzer79"}]}}]}]}
+    rows = tf.batch(setup)["w"].values()
+    database = tf.Database(AQ)
+    database.set("/substances/H2O@/methods", [{"method": "WaterHGK84"}, {"method": "BradleyPitzer79"}])
+    first, second = tf.ThermoEngine(AQ), tf.ThermoEngine(database)
+    for row, T in zip(rows, (298.15, 473.15)):
+        a, b = first.propertiesSolvent(T, 0, "H2O@"), second.propertiesSolvent(T, 0, "H2O@")
+        ea, eb = first.electroPropertiesSolvent(T, 0, "H2O@"), second.electroPropertiesSolvent(T, 0, "H2O@")
+        assert row[-4:] == pytest.approx([a.density.val, ea.epsilon.val, b.density.val, eb.epsilon.val], rel=1e-12)
+        assert row[-2] != row[-4] and row[-1] != row[-3]
+    setup["results"][0]["compare"][1]["replace"] = {"H2O@": []}
+    with pytest.raises(tf.BatchSetupError, match="empty"):
+        tf.batch(setup)

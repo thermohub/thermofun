@@ -18,7 +18,7 @@ def engine(implementation):
           "standard_state_properties": {"G": -62591 * CAL, "H": -57433 * CAL, "S": 13.96 * CAL},
           "methods": [{"method": "HKF88", "implementation": implementation, "units": {"energy": "cal", "pressure": "bar"},
                        "parameters": {"a1": 0.1839, "a2": -228.5, "a3": 3.256, "a4": -27260, "c1": 18.18, "c2": -29810, "omega": 33060}}]}
-    return tf.ThermoEngine(tf.Database({"thermohub": "2.0.0-draft.1", "substances": {"H2O@": water, "Na+": na}}))
+    return tf.ThermoEngine(tf.Database({"thermohub": "2.0", "substances": {"H2O@": water, "Na+": na}}))
 
 
 @pytest.mark.parametrize("T,P", [(1274.0, 5e8), (1273.15, 5.1e8)])
@@ -77,7 +77,7 @@ def engine_with_reactions():
     b = {"formula": "Na+", "charge": 1, "class": "component", "aggregate_state": "crystal",
          "standard_state_properties": {"G": -260000.0, "H": -240000.0, "S": 60.0, "Cp": 40.0, "V": 2e-5}, "methods": [{"method": "ConstantCp"}]}
     z = {"formula": "Na+", "charge": 1, "class": "component", "aggregate_state": "crystal", "defining_reaction": "RZ"}
-    doc = {"thermohub": "2.0.0-draft.1", "substances": {"H2O@": water, "Na+": na, "B": b, "Z": z},
+    doc = {"thermohub": "2.0", "substances": {"H2O@": water, "Na+": na, "B": b, "Z": z},
            "reactions": {"RB": {"equation": "B = Na+"},
                          "RZ": {"equation": "Z = Na+", "reaction_properties": {"logK": 1.0}, "methods": [{"method": "LogKConstant"}]}}}
     return tf.ThermoEngine(tf.Database(json.dumps(doc)))
@@ -109,7 +109,7 @@ def engine_with_a_record_that_has_only_G():
          "standard_state_properties": {"G": -260000.0, "H": -240000.0, "S": 60.0, "Cp": 40.0, "V": 2e-5}, "methods": [{"method": "ConstantCp"}]}
     c = {"formula": "Na", "class": "component", "aggregate_state": "crystal", "standard_state_properties": {"G": -250000.0},
          "methods": [{"method": "ConstantProperties"}]}
-    doc = {"thermohub": "2.0.0-draft.1", "substances": {"B": b, "C": c}, "reactions": {"RC": {"equation": "C = B"}}}
+    doc = {"thermohub": "2.0", "substances": {"B": b, "C": c}, "reactions": {"RC": {"equation": "C = B"}}}
     return tf.ThermoEngine(tf.Database(json.dumps(doc)))
 
 
@@ -136,7 +136,7 @@ def test_a_note_says_its_method_and_the_route_it_came_through():
 
 def test_the_legacy_bounds_check_makes_a_note():
     na = engine("gems").thermoPropertiesSubstance(298.15, 1e5, "Na+")
-    db = tf.Database('{"thermohub": "2.0.0-draft.1", "substances": {"X": {"formula": "Na", "class": "component", "aggregate_state": "crystal", '
+    db = tf.Database('{"thermohub": "2.0", "substances": {"X": {"formula": "Na", "class": "component", "aggregate_state": "crystal", '
                      '"standard_state_properties": {"G": 1.0}, "applicability": {"t_min": 273.15, "t_max": 300.0, "p_min": 0.0, "p_max": 1e6}, '
                      '"methods": [{"method": "ConstantProperties"}]}}}')
     checked = db.getSubstance("X").checkCalcMethodBounds("model", 400.0, 1e5, na)
@@ -146,7 +146,7 @@ def test_the_legacy_bounds_check_makes_a_note():
 
 def water_engine(methods):
     water = {"formula": "H2O@", "class": "water_solvent", "aggregate_state": "aqueous", "standard_state_properties": {"G": -237181}, "methods": methods}
-    return tf.ThermoEngine(tf.Database({"thermohub": "2.0.0-draft.1", "substances": {"H2O@": water}}))
+    return tf.ThermoEngine(tf.Database({"thermohub": "2.0", "substances": {"H2O@": water}}))
 
 
 @pytest.mark.parametrize("implementation", ["gems", "reaktoro"])
@@ -190,7 +190,7 @@ def test_info_says_where_a_value_came_from_and_the_pressure_used():
     assert e.thermoPropertiesReaction(T, 1e7, "RB").log_equilibrium_constant.info.route.by == "reactants"
     assert e.thermoPropertiesReaction(T, 1e7, "RZ").log_equilibrium_constant.info.route.by == "methods"
     water = e.propertiesSolvent(T, 0.0, "H2O@").density.info
-    assert water.route.by == "water" and water.pressure == pytest.approx(Psat, rel=1e-12)
+    assert water.route.by == "methods" and water.pressure == pytest.approx(Psat, rel=1e-12)
 
 
 def test_a_value_without_data_is_undefined():

@@ -1,4 +1,4 @@
-thermohub: 2.0.0-draft.1
+thermohub: 2.0
 parameter_sets:
   WaterTriplePoint_HKF_HGK_1974:
     method: WaterTriplePoint

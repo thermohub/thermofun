@@ -77,7 +77,7 @@ struct Route
     std::string kind;     ///< "substance" or "reaction"
     double T = std::numeric_limits<double>::quiet_NaN();  ///< K; NaN in engine.route
     double P = std::numeric_limits<double>::quiet_NaN();  ///< Pa, as used (the saturation pressure for P = 0); NaN in engine.route
-    /// Where the values come from: "methods", "reaction" (the defining reaction), "reactants", "water", "reference" (the values
+    /// Where the values come from: "methods" (also the equation of state of water), "reaction" (the defining reaction), "reactants", "reference" (the values
     /// of the record), "hydrogen_ion", "hydrogen_electrode"; empty: nothing gave values
     std::string by;
     RouteValues contribution;            ///< what the source gives, if it is not the methods (by reaction, reactants, reference, hydrogen_electrode)

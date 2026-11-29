@@ -8,7 +8,7 @@ The schema is `ThermoFun/IO/V2/thermohub.schema.json` (JSON Schema 2020-12), als
 
 | Key | Type | Required | Note |
 |---|---|---|---|
-| `thermohub` | string | yes | The version of the format. |
+| `thermohub` | string or number | yes | The version of the format, for example 2.0 (YAML reads it as a number, and that is allowed). |
 | `generator` | string |  |  |
 | `thermodataset` | [thermodataset](#thermodataset) |  |  |
 | `units` | [units](#units) |  |  |

@@ -311,7 +311,7 @@ def run_variant_program(folder):
 
 def test_a_record_chooses_a_variant_from_a_folder_of_the_environment(tmp_path):
     (tmp_path / "HKF88-test.yaml").write_text(
-        "thermohub: 2.0.0-draft.1\nparameter_sets:\n  HKF88_test_variant_v1:\n    method: HKF88\n    implementation: gems\n"
+        "thermohub: 2.0\nparameter_sets:\n  HKF88_test_variant_v1:\n    method: HKF88\n    implementation: gems\n"
         "    default: false\n    description: a variant for this test only, with another eta\n    data_sources: [this test]\n"
         "    parameters:\n      eta: 1.7e+05\n")
     done = run_variant_program(tmp_path)

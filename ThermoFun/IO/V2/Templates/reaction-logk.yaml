@@ -1,0 +1,8 @@
+# A reaction from log K and dH at 25 degC (van 't Hoff), with a constant volume for the effect of pressure.
+record_type: reaction
+symbol: <symbol>
+equation: <for example Calcite = Ca+2 + CO3-2>
+reaction_properties: {logK: <log K>, dH: <J/mol>, dV: <m3/mol>}
+methods:
+  - method: LogKVantHoff
+  - method: ReactionConstantVolume

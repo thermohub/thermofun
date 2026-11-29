@@ -1,4 +1,4 @@
-thermohub: 2.0.0-draft.1
+thermohub: 2.0
 parameter_sets:
   BradleyPitzer79_constants_v1:
     method: BradleyPitzer79

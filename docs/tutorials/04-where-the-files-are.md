@@ -14,7 +14,7 @@ kernelspec:
 
 # 4. Where the files are
 
-This page is the Jupyter notebook [`04-where-the-files-are.ipynb`](https://github.com/thermohub/thermofun-jupyter/blob/dev-v2/thermofun-basics/04-where-the-files-are.ipynb) of [thermofun-jupyter](https://github.com/thermohub/thermofun-jupyter/tree/dev-v2/thermofun-basics), which also has the data files it reads: download them into one folder to run it.
+This page is the Jupyter notebook [`04-where-the-files-are.ipynb`](https://github.com/thermohub/thermofun-jupyter/blob/master/thermofun-basics/04-where-the-files-are.ipynb) of [thermofun-jupyter](https://github.com/thermohub/thermofun-jupyter/tree/master/thermofun-basics). [Run it on binder](https://mybinder.org/v2/gh/thermohub/thermofun-jupyter/master?labpath=thermofun-basics%2F04-where-the-files-are.ipynb) in your browser, with nothing to install, or download the notebook and the data files it reads into one folder.
 
 You learn where ThermoFun finds databases, the model parameters and the templates, and how to see which data a calculation used.
 
@@ -25,7 +25,7 @@ You learn where ThermoFun finds databases, the model parameters and the template
 | What | Where | How to change it |
 |---|---|---|
 | Your data | Any file. You give the path to `tf.Database`. | Edit the file, or `appendData` another file. |
-| Databases of ThermoFun | `Resources/databases/` of the [ThermoFun repository](https://github.com/thermohub/thermofun/tree/v2/Resources/databases) | |
+| Databases of ThermoFun | `Resources/databases/` of the [ThermoFun repository](https://github.com/thermohub/thermofun/tree/master/Resources/databases) | |
 | Model parameters | Built into the library. A copy to read is in `include/ThermoFun/Methods/ParameterSets/` of your installation. | A value in a record, or a file in a folder of `THERMOFUN_PARAMETER_PATH`. |
 | Templates of tables | Built into the library. A copy to read is in `include/ThermoFun/Batch/Templates/` of your installation. | A file in a folder of `THERMOFUN_TEMPLATE_PATH`. |
 | Log | `thermofun.log` in the current folder. | |

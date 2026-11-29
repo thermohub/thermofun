@@ -5,7 +5,7 @@
 
 # Choose conventions
 
-**You need:** ThermoFun. The reasons are in [Conventions](../reference/conventions.md).
+**You need:** ThermoFun. The reasons are in [Conventions](../reference/conventions.md), and the papers that define each convention in its [literature](../reference/conventions.md#literature).
 
 There are two questions: what the data are in, and what you want the results in.
 

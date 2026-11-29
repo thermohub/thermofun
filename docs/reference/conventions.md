@@ -92,3 +92,20 @@ gives S = 65.34 J/(mol K) and Cp = 14.42 J/(mol K), the values of the NEA tables
 dataset, the records give the values of H+ and e-. Results are always on `hydrogen_ion`.
 
 [Choose conventions](../how-to/choose-conventions.md) gives the steps.
+
+## Literature
+
+The conventions and the values above come from these sources.
+
+| Convention | Source |
+|---|---|
+| `benson_helgeson`: energies of formation from the elements, third-law entropies | Helgeson H.C., Delany J.M., Nesbitt H.W., Bird D.K. (1978) Summary and critique of the thermodynamic properties of rock-forming minerals. *Am. J. Sci.* 278-A, 1-229 |
+| `berman_brown`: apparent energies, G = dfH° - T S° | Berman R.G., Brown T.H. (1985) *Contrib. Mineral. Petrol.* 89, 168-183, [doi:10.1007/BF00379451](https://doi.org/10.1007/BF00379451); Berman R.G. (1988) *J. Petrol.* 29, 445-522, [doi:10.1093/petrology/29.2.445](https://doi.org/10.1093/petrology/29.2.445) |
+| `ser`: the standard element reference of SGTE | Dinsdale A.T. (1991) SGTE data for pure elements. *Calphad* 15, 317-425, [doi:10.1016/0364-5916(91)90030-N](https://doi.org/10.1016/0364-5916(91)90030-N) |
+| `gibbs_helmholtz_formation`: the Extended UNIQUAC tables | Thomsen K., Rasmussen P., Gani R. (1996) *Chem. Eng. Sci.* 51, 3675-3683, [doi:10.1016/0009-2509(95)00418-1](https://doi.org/10.1016/0009-2509(95)00418-1) |
+| How the conventions differ (S_el, apparent U and A) | Dolejš D. (2013) Thermodynamics of aqueous species at high temperatures and pressures. *Rev. Mineral. Geochem.* 76, 35-79, [doi:10.2138/rmg.2013.76.3](https://doi.org/10.2138/rmg.2013.76.3) |
+| `helgeson_kirkham_1974`: the anchor of water of HKF and SUPCRT92 data | Helgeson H.C., Kirkham D.H. (1974) *Am. J. Sci.* 274, 1089-1198, [doi:10.2475/ajs.274.10.1089](https://doi.org/10.2475/ajs.274.10.1089); Johnson J.W., Oelkers E.H., Helgeson H.C. (1992) SUPCRT92. *Comput. Geosci.* 18, 899-947, [doi:10.1016/0098-3004(92)90029-Q](https://doi.org/10.1016/0098-3004(92)90029-Q) |
+| `codata_1989`: the anchor of water of NEA data | Cox J.D., Wagman D.D., Medvedev V.A. (1989) *CODATA Key Values for Thermodynamics*. Hemisphere, New York |
+| `steam_tables`: S = U = 0 of liquid water at the triple point | Wagner W., Pruß A. (2002) The IAPWS formulation 1995. *J. Phys. Chem. Ref. Data* 31, 387-535, [doi:10.1063/1.1461829](https://doi.org/10.1063/1.1461829) |
+| Standard states, concentration scales, `hydrogen_ion`, the electron | Wanner H., Östhols E. (2000, updated 2015) *TDB-5: Standards and conventions for TDB publications*. OECD Nuclear Energy Agency; Cohen E.R. et al. (2007) *Quantities, Units and Symbols in Physical Chemistry* (IUPAC Green Book), 3rd ed., RSC, [doi:10.1039/9781847557889](https://doi.org/10.1039/9781847557889) |
+

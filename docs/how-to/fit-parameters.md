@@ -40,7 +40,7 @@ mineral = {"class": "component", "aggregate_state": "crystal", "formula": "SiO2"
            "standard_state_properties": {"G": -856000.0, "H": -910830.0, "S": 50.0, "Cp": 44.9, "V": 2.27e-5},
            "methods": [{"method": "CpPolynomial", "segments": [{"t_min": 273.15, "t_max": 2273.15, "parameters": {
                "a0": 100.0, "a1": 0.0, "a2": 0.0, "a3": 0.0, "a4": 0.0, "a5": 0.0, "a6": 0.0, "a7": 0.0, "a8": 0.0, "a9": 0.0}}]}]}
-data = {"thermohub": "2.0.0-draft.1", "elements": {"Si": {"molar_mass": 0.0280855}, "O": {"molar_mass": 0.0159994}}, "substances": {"Qtz": mineral}}
+data = {"thermohub": "2.0", "elements": {"Si": {"molar_mass": 0.0280855}, "O": {"molar_mass": 0.0159994}}, "substances": {"Qtz": mineral}}
 engine = tf.ThermoEngine(tf.Database(data))
 
 derivatives = engine.parameterSensitivities(500.0, 1e5, "Qtz", [("Qtz", "", "S"), ("Qtz", "CpPolynomial", "a0")])
@@ -204,7 +204,7 @@ uo2 = {"formula": "UO2+2", "charge": 2, "class": "aqueous_solute", "aggregate_st
 water = {"formula": "H2O@", "class": "water_solvent", "aggregate_state": "aqueous",
          "standard_state_properties": {"G": -237181.0, "H": -285881.0, "S": 69.92},
          "methods": [{"method": "WaterHGK84"}, {"method": "JohnsonNorton91"}]}
-engine = tf.ThermoEngine(tf.Database({"thermohub": "2.0.0-draft.1", "substances": {"H2O@": water, "UO2+2": uo2}}))
+engine = tf.ThermoEngine(tf.Database({"thermohub": "2.0", "substances": {"H2O@": water, "UO2+2": uo2}}))
 
 # G of UO2+2 at the saturation pressure (P = 0), Hovey et al. (1989)
 measured = fitting.observations("UO2+2", "G", P=0.0, unit="kJ/mol", T_unit="C",
@@ -358,7 +358,7 @@ assert template["conventions"]["born_reference"]["choices"]["SH88_fixed"] == {"Q
 The task, with the data of section 6:
 
 ```python
-task = fitting.Task(tf.ThermoEngine(tf.Database({"thermohub": "2.0.0-draft.1", "substances": {"H2O@": water, "UO2+2": uo2}})), {
+task = fitting.Task(tf.ThermoEngine(tf.Database({"thermohub": "2.0", "substances": {"H2O@": water, "UO2+2": uo2}})), {
     "template": "HKF88", "record": "UO2+2", "preset": "psat_only",
     "given": {"Cp": "10.04 cal/(mol*K)", "V": "6.1 cm3/mol"},
     "data": {"property": "G", "unit": "kJ/mol", "columns": ["T_C", "P_bar", "value", "uncertainty"],

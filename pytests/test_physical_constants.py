@@ -106,7 +106,7 @@ def test_a_change_in_place_applies_from_the_next_calculation():
 
 
 def test_a_dataset_says_its_set():
-    doc = {"thermohub": "2.0.0-draft.1", "thermodataset": {"symbol": "d", "physical_constants": "codata2018"},
+    doc = {"thermohub": "2.0", "thermodataset": {"symbol": "d", "physical_constants": "codata2018"},
            "substances": {"A": {"formula": "Ca", "class": "component", "aggregate_state": "crystal",
                                 "standard_state_properties": {"G": -1000.0, "H": -1000.0, "S": 10.0, "Cp": 20.0, "V": 1e-5},
                                 "methods": [{"method": "ConstantCp"}]}}}

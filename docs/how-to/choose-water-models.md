@@ -87,7 +87,7 @@ Output:
 H2O@
 symbol: "H2O@"
 kind: substance
-by: water
+by: methods
 methods:
   - method: WaterIAPWS95
   - method: JohnsonNorton91

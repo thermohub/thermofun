@@ -1046,9 +1046,18 @@
    ],
    "properties": {
     "thermohub": {
-     "type": "string",
-     "pattern": "^2\\.",
-     "description": "The version of the format."
+     "oneOf": [
+      {
+       "type": "string",
+       "pattern": "^2\\."
+      },
+      {
+       "type": "number",
+       "minimum": 2,
+       "exclusiveMaximum": 3
+      }
+     ],
+     "description": "The version of the format, for example 2.0 (YAML reads it as a number, and that is allowed)."
     },
     "generator": {
      "type": "string"

@@ -49,7 +49,7 @@ EXPECTED = {"vant_hoff_logk_dh": vant_hoff, "vant_hoff_logk_ds": vant_hoff, "van
 
 @pytest.fixture(scope="module")
 def engine():
-    lines = ["thermohub: 2.0.0-draft.1", "substances:", "  A: " + SPECIES, "  B: " + SPECIES, "reactions:"]
+    lines = ["thermohub: 2.0", "substances:", "  A: " + SPECIES, "  B: " + SPECIES, "reactions:"]
     for name, (properties, method) in REACTIONS.items():
         lines.append("  %s: {equation: A = B, reaction_properties: %s, methods: [{method: %s}]}" % (name, properties, method))
     return tf.ThermoEngine("\n".join(lines) + "\n")
@@ -96,7 +96,7 @@ def test_log_k_from_the_heat_capacity_polynomial_of_a_legacy_record():
 
 def test_a_method_of_log_k_without_its_values_falls_back_and_is_reported():
     """LogKVantHoff with log K alone was log K = 0 at every T (dH = dS = 0); it is constant now, and validate says so."""
-    text = "\n".join(["thermohub: 2.0.0-draft.1", "substances:", "  A: " + SPECIES, "  B: " + SPECIES, "reactions:",
+    text = "\n".join(["thermohub: 2.0", "substances:", "  A: " + SPECIES, "  B: " + SPECIES, "reactions:",
                       "  vh: {equation: A = B, reaction_properties: {logK: 2.0}, methods: [{method: LogKVantHoff}]}",
                       "  cp: {equation: A = B, reaction_properties: {logK: 2.0, dH: 10000}, methods: [{method: LogKConstantCp}]}",
                       "  none: {equation: A = B, reaction_properties: {dH: 10000}, methods: [{method: LogKZeroEntropy}]}"]) + "\n"

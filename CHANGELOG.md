@@ -5,10 +5,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-11-29
+
 "Review Xn" names a finding of the external review of the v2 branch (November 2026); the entry says what it was.
 
 ### Changed, read before you update
 
+- **The format is 2.0** (`thermohub: 2.0`, was `2.0.0-draft.1`), frozen with its JSON Schema. Files with `2.0.0-draft.1` or any
+  2.x still read; in YAML the version may be written as a number (`thermohub: 2.0`).
 - **Python keyword arguments of the engine: `T`, `P`, `symbol`** (were `temperature`, `pressure`, `symbol`; decision 0030, step 6).
   The calls by object keep `substance`, `reaction`, `solvent`. `appendData(filename)` (was `record_json_string`).
   `consistencyReport(T, P, options)` takes T and P as lists or single numbers (was a list of (T, P) pairs). C++ string arguments
@@ -38,7 +42,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   change its factor: J/bar to cm3/mol was 10, m3/mol to cm3/mol is 1e6. C++: `THERMOFUN_VOLUME_SI` is defined in
   `ThermoEngine.h`; Python: `thermofun.volume_unit == "m3/mol"`. `ThermoBatch` and the tables give m3/mol unless another
   unit is asked for (J/bar and cm3/mol still work).
-- **Gases:** G of a gas with a fluid method or `IdealGas` has `RT ln(P/Pr)` and `RT ln(phi)` by default, on every path (defaults `apply_pressure_correction_to_gas_props = true`, `cancel_fugacity_coefficient_in_gas_props = false`; before: `false` and `true`). A consumer that adds these terms itself counts them twice with the defaults: for example +26 to +30 kJ/mol for CH4, CO, CO2 and H2 at 473.15 K and 1 kbar. Call `EnginePreferences::useStandardStateOfGases()` to keep the old values. GEMS3K releases before this change must not be used with ThermoFun 1.0.
+- **Gases:** G of a gas with a fluid method or `IdealGas` has `RT ln(P/Pr)` and `RT ln(phi)` by default, on every path (defaults `apply_pressure_correction_to_gas_props = true`, `cancel_fugacity_coefficient_in_gas_props = false`; before: `false` and `true`). A consumer that adds these terms itself counts them twice with the defaults: for example +26 to +30 kJ/mol for CH4, CO, CO2 and H2 at 473.15 K and 1 kbar. Call `EnginePreferences::useStandardStateOfGases()` to keep the old values. GEMS3K releases before this change must not be used with ThermoFun 2.0.
 - **A substance defined by a reaction that does not change with P, with its own pressure method** (for example
   `ConstantVolume`): the other species of the reaction are taken at max(Pr, Psat, P at which water has 420 kg/m3).
   Above the critical temperature of water they were at P, and the pressure came in twice (dG/dP was V of the record plus
@@ -64,7 +68,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   stays, always True.
 - **The installed CMake package finds its targets from its own folder**, also when spdlog is in another prefix (review B3).
 - **The namespace of the model is `ThermoFun::model`** (was `ThermoFun::v2`, a name tied to a version of the file
-  format). `ThermoFun.h` keeps `ThermoFun::v2` as an alias until 2.0 (review Q5).
+  format). `ThermoFun.h` keeps `ThermoFun::v2` as an alias until 3.0 (review Q5).
 - **Only the public headers are installed** (45 of 144): ThermoEngine, Database, Substance, Reaction, Element,
   ThermoBatch, Tables, the records (`Model/`), Diagnostics, the method catalog and Evaluate, and what they include
   (`ThermoFun/PublicHeaders.cmake`, checked in CI by `tests/layers/public_headers.py`). Include `ThermoFun/ThermoFun.h`
@@ -136,8 +140,28 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- **Batch setups (owner review, 2026-11-29):** `replace` in `compare` also takes a list, all the methods of a record
+  (`{H2O@: [WaterHGK84, JohnsonNorton91]}`), so a comparison does not depend on the methods the database has; the template
+  `water-models` (density, dielectric constant and Born function Q of water from two equations of state and four dielectric
+  models, and their difference); `setup.save(path, summary)` writes the summary as the first line, so a saved setup in a folder
+  of `THERMOFUN_TEMPLATE_PATH` is a template that the catalog lists with it. `tf.batch.template(name)` is the only name of the
+  template function (`tf.template` was never released).
+- **Record templates:** `tf.records.catalog()`, `tf.records.template(name)` (C++ `RecordTemplates.h`): a database file and one
+  record of each kind (element, mineral, aqueous species, gas, substance from a reaction, reaction from log K) with a placeholder
+  `<...>` for each value; `tf.methods.template(id)` gives one method with its parameters and their units, from the method catalog.
+  A placeholder left in a file is an error with its path (V2-TPL-001). Your own templates go in the folder `records` of a folder
+  of `THERMOFUN_TEMPLATE_PATH`.
+- **The JSON Schema of a batch setup:** `tf.batch.schema()` (C++ `BatchSetup::schema()`), `ThermoFun/Batch/batch.schema.json`, and
+  the reference page; it is written from the table of keys that the checks of a setup read.
+- **Glossary:** each word links to its keys in the JSON Schema and to its pages, and the first use of a word on a page of the
+  site links to it, with its meaning as the tooltip.
+- **Documentation:** the reference page Paths and rules (the path of a value of a record and of a batch setup, the rules that
+  choose records); Python API, every class and function, generated with autodoc from the module; the C++ API generated with
+  Doxygen from the public headers and shown in the site with Breathe, in the section API (hdoc is no longer used); the literature of the conventions; binder
+  links on the tutorials.
+
 - **`info` of each value** (decision 0029): `validity` (`within`, `extrapolated`, `undefined`), `status`, `error`
-  (`known`, `partial`, `unknown`: whether `err` can be trusted; `unknown` is `err` 0 because the data give none), `source` (`methods`, `reaction`, `reactants`, `reference`, `water`), `pressure` (the pressure
+  (`known`, `partial`, `unknown`: whether `err` can be trusted; `unknown` is `err` 0 because the data give none), `route` (how it was calculated, below), `pressure` (the pressure
   used: the saturation pressure at P = 0), and `notes`, the list of `Note` behind them (range, source, undefined,
   uncertainty; with the method and `via`, the path of a note that comes from another record). The status message of each
   value is made from its notes. A solute calculated on water that is outside the range of its model gets the note of the
@@ -242,7 +266,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `ThermoEngine::setConventions` (C++ and Python). In Python, `engine.preferences` and `engine.conventions`
   can be assigned as a whole.
 - `Database::revision`: a number that changes with each change of the records.
-- `EnginePreferences::useStandardStateOfGases()` (C++ and Python): G(T, Pr) for a gas, the defaults before 1.0, in one call.
+- `EnginePreferences::useStandardStateOfGases()` (C++ and Python): G(T, Pr) for a gas, the defaults before 2.0, in one call.
 - `Methods/ParameterSets/DataPressure.yaml` (`rho_min`) and `SolventMethod::pressureAtDensity`.
 - `Status.outofbounds` in Python.
 - The JSON Schema of format 2.0, `ThermoFun/IO/V2/thermohub.schema.json` (installed), made by `python -m thermofun.schema`
@@ -252,7 +276,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   as the enthalpy of formation at 298.15 K). The conventions page states it, and the approximation of
   `gibbs_helmholtz_formation`.
 - `SoluteHP98` has two implementations: `consistent` (the default; S, H and Cp are the exact derivatives of G) and
-  `published` (the formulas of Holland and Powell 1998, as ThermoFun had them before 1.0). G and V are the same in both.
+  `published` (the formulas of Holland and Powell 1998, as ThermoFun had them before 2.0). G and V are the same in both.
   Choose with `implementation` on the method of a record, or `method_implementation` of the engine.
 - `ThermoEngine::saturationPressure(T)` (C++ and Python): the pressure that P = 0 means, so Python can read it.
 
@@ -268,7 +292,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The dielectric models `HelgesonKirkham74` and `BradleyPitzer79` (issue 82). The HKF coefficients of Tanger and Helgeson (1988) now give their published volume and heat capacity.
 - Symbolic methods of substances and reactions, with the CMake option `TFUN_USE_SYMENGINE`, and `python -m thermofun.method_tool` with its source forms.
 - **The route of a result**: every result says how it was calculated, `result.route` in Python (also `x.info.route` of each
-  value; `ThermoFun::Route`, `Common/Route.h`): where the values came from (`by`: methods, reaction, reactants, water, reference,
+  value; `ThermoFun::Route`, `Common/Route.h`): where the values came from (`by`: methods (also for the water), reaction, reactants, reference,
   hydrogen_ion, hydrogen_electrode), each method with what it contributed to G, H, S, Cp and V (logK, dG, dH, dS, dCp, dV of a
   reaction), the other records it needed with their routes (defining reaction, reactants, and the solvent at the same T and P with
   the density and the dielectric constant that the methods used), and the conversions after the methods (conventions, options of gases,
@@ -282,7 +306,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   with `show: value | uncertainty | ddt | ddp | status`) and `output` (units and digits also of T and P, `layout: long | wide | grid`,
   `file`, `provenance`). A block at the top is the default of every result, which can give its own. `compare` calculates a result
   with other databases, methods or engine settings, and `compare_difference` adds the difference to the first. Batch templates
-  (`tf.batch.catalog()`, `tf.template(name)`), among them `blank`, whose `<...>` placeholders must be filled (an error names their
+  (`tf.batch.catalog()`, `tf.batch.template(name)`), among them `blank`, whose `<...>` placeholders must be filled (an error names their
   paths), and fragments for the conditions and the output. Values by path: `setup.set("/results/0/name", ...)`. Each result writes
   as CSV, Markdown or LaTeX, with its provenance (the database, the templates and `ThermoEngine::summary()`). `python -m thermofun.batch`.
   A setup can also give a `ThermoBatch` (`setup.batch()`, `setup.apply_to(batch)`), the 0.x batch API, which stays unchanged.
@@ -298,6 +322,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- **CpPolynomial (and NASA9) with `parameters` and no `segments`** in a v2 record: the parameters were not read, with no warning,
+  and Cp was the reference value at every T. They are now one segment over all T. A segment may also leave out `t_min` of the
+  first segment or `t_max` of the last (open), as the format says; before, the calculation refused it.
 - **The uncertainty of log K of the methods of log K** was the raw sum of the uncertainties of dH and dS, in J/mol: PSI 2020
   FeOH+2 gave log K -2.2 +- 600 (the record: +- 0.02), and dG +- 3.4e6 J/mol. It now comes from the reference values that the
   method reads, with the exact derivatives of its formula (a pass by each value): u(y)^2 is the sum of (dy/dx u(x))^2. A value

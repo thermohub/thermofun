@@ -5,11 +5,12 @@ Generated. Do not edit by hand: run `python -m thermofun.docs generate docs/refe
 | Code | Severity | Meaning | What to do |
 |---|---|---|---|
 | V2-VER-001 | Error | The major version of the format is not supported. | Convert the file with the ThermoFun version that wrote it, or update ThermoFun. |
-| V2-VER-003 | Error | The file has no key `thermohub` with the version of the format. | Add the key at the top of the file, for example `thermohub: 2.0.0-draft.1`. |
+| V2-VER-003 | Error | The file has no key `thermohub` with the version of the format. | Add the key at the top of the file, for example `thermohub: 2.0`. |
 | V2-VER-002 | Warning | The minor version of the format is newer than this ThermoFun knows. | Update ThermoFun to read all fields of the file. |
 | V2-KEY-001 | Warning | The key is not known. It is kept and written back. | Correct the spelling of the key, or move it into `extensions`. |
 | V2-KEY-003 | Warning | standard_state_convention is not part of the format: the typed convention says it. A label with 1atm sets standard_pressure: 1atm. | Give `convention: {standard_pressure: 1bar or 1atm, ...}` instead. |
 | V2-KEY-002 | Warning | An extension field has the name of a standard field. The standard field is written. | Rename the extension field. |
+| V2-TPL-001 | Error | A key or a value is still a placeholder <...> of a template. | Replace each <...> with the value: the text in it says what to give, and the unit of a number. |
 | V2-YAML-001 | Error | The text cannot be read as YAML. | Correct the text at the line and the column that the message gives. |
 | V2-ID-001 | Error | The record has no symbol. | Give the record a unique `symbol`. |
 | V2-ID-002 | Error | The symbol inside the record is not the same as its key in the map. | Make the `symbol` the same as the key. |

@@ -203,6 +203,10 @@ public:
     static auto catalog() -> std::vector<BatchTemplateInfo>;
     /// One template of the catalog; an error names those there are
     static auto catalog(const std::string& name) -> BatchTemplateInfo;
+    /// The JSON Schema (2020-12) of a batch setup and of the rules that choose records, as JSON text: the keys, their types, their
+    /// allowed words (the default first) and what they do. Written from the table the checks of a setup read, so the two agree.
+    /// The committed copy is ThermoFun/Batch/batch.schema.json; docs/reference/batch-schema.md is made from it.
+    static auto schema() -> std::string;
     /// The YAML text of a template.
     static auto templateText(const std::string& name) -> std::string;
     /// The folders of THERMOFUN_TEMPLATE_PATH.
@@ -247,7 +251,10 @@ public:
 
     /// The setup as YAML text, to keep it or to change it.
     auto toYaml() const -> std::string;
-    auto save(const std::string& path) const -> void;
+    /// Writes the setup as YAML. A database path is written from the folder of the file.
+    /// @param summary if not empty, the first line, as a comment: what the setup makes. Saved in a folder of
+    /// THERMOFUN_TEMPLATE_PATH, the file is a template, and the catalog shows this line as its summary.
+    auto save(const std::string& path, const std::string& summary = "") const -> void;
 
     /// All results, with the database of the setup. A placeholder <...> left in the setup is an error that names its paths.
     auto run() const -> BatchResults;

@@ -230,7 +230,9 @@ void exportThermoEngine(py::module& m)
              "method \"\" for a reference value. A dict: property (G, H, S, Cp, V, U, A; logK, lnK, dG, dH, dS, dCp, dV of a reaction), then the name of the parameter. SI. "
              "kind: 'substance' or 'reaction' for a substance and a reaction with the same symbol; empty: the substance if there is one")
         .def("parameter", &ThermoEngine::parameter, py::keep_alive<0, 1>(), py::arg("symbol"), py::arg("method"), py::arg("parameter"),
-             "A handle on one parameter of a record: method \"\" for a reference value")
+             "A handle on one parameter of a record, to read or change its value for this engine (value, setValue). symbol: the record; "
+             "method: the id of one of its methods, for example HKF88, or \"\" for a value of standard_state_properties (G, H, S, Cp, V); "
+             "parameter: the name of the parameter, as on the page of the method. parameters(symbol) lists the handles of a record")
         .def("parameters", [](py::object self, const std::string& symbol) {
                  py::list out;
                  for (auto& handle : self.cast<ThermoEngine&>().parameters(symbol))
@@ -294,7 +296,7 @@ void exportThermoEngine(py::module& m)
                    "remove the fugacity coefficient term RT ln(phi) of the fluids from G True/False (default: False); the residual terms of H and S stay")
     .def("useStandardStateOfGases", &EnginePreferences::useStandardStateOfGases, py::return_value_policy::reference_internal,
          "G(T, Pr) for a gas: sets apply_pressure_correction_to_gas_props = False and cancel_fugacity_coefficient_in_gas_props = True "
-         "(the defaults before version 1.0), for a code that adds these terms itself; returns the preferences")
+         "(the defaults before version 2.0), for a code that adds these terms itself; returns the preferences")
     .def_readwrite("round_to_uncertainty",
                    &EnginePreferences::round_to_uncertainty,
                    "round the values of the calculated properties to the decimals of their uncertainties (err) with the NEA TDB rules (default: False); derivatives are not rounded")

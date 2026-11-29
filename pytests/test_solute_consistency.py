@@ -8,7 +8,7 @@ import pytest
 import thermofun as tf
 
 DB = """
-thermohub: 2.0.0-draft.1
+thermohub: 2.0
 substances:
   H2O@:
     formula: H2O@

@@ -126,11 +126,11 @@ def test_a_template_that_uses_itself_says_so(tmp_path, monkeypatch):
     (tmp_path / "b.yaml").write_text("template: a\n")
     monkeypatch.setenv("THERMOFUN_TEMPLATE_PATH", str(tmp_path))
     with pytest.raises(tf.BatchSetupError, match="uses itself"):
-        tf.template("a")
+        tf.batch.template("a")
 
 
 def test_saved_setup_gives_the_same_table_without_the_templates(tmp_path):
-    made = tf.template(["species-properties", "conditions-reference"], database=AQ, substances={"elements": ["Ca"], "class": "aqueous_solute"})
+    made = tf.batch.template(["species-properties", "conditions-reference"], database=AQ, substances={"elements": ["Ca"], "class": "aqueous_solute"})
     path = made.save(str(tmp_path / "saved.yaml"))
     assert "template:" not in pathlib.Path(path).read_text().replace("from_templates:", "")
     assert tf.batch(path)["species"].to_text() == made.run()["species"].to_text()
@@ -230,7 +230,7 @@ def test_a_batch_has_the_numbers_of_the_table(tmp_path):
 
 
 def test_a_batch_takes_a_rule_a_template_and_the_layout(tmp_path):
-    made = tf.template(["species-properties", "conditions-saturation"], database=AQ, substances={"class": "aqueous_solute", "elements": ["Ca"]}, provenance="none")
+    made = tf.batch.template(["species-properties", "conditions-saturation"], database=AQ, substances={"class": "aqueous_solute", "elements": ["Ca"]}, provenance="none")
     calculation = made.batch("species")
     assert "Ca+2" in calculation.symbols and all(p[1] == 0.0 for p in calculation.points)
     values = calculation.run().to2DVectorDouble()
@@ -244,14 +244,14 @@ def test_a_batch_takes_a_rule_a_template_and_the_layout(tmp_path):
 
 
 def test_a_batch_of_reactions():
-    made = tf.template(["reaction-properties", "conditions-reference"], database=AQ, reactions=["Calcite = Ca+2 + CO3-2"], provenance="none")
+    made = tf.batch.template(["reaction-properties", "conditions-reference"], database=AQ, reactions=["Calcite = Ca+2 + CO3-2"], provenance="none")
     made.fill(properties=["logK", "dG"])
     calculation = made.batch()
     assert calculation.for_reactions and calculation.properties == ["logKr", "reaction_gibbs_energy"]
 
 
 def test_a_batch_writes_how_it_was_made(tmp_path):
-    made = tf.template(["species-properties", "conditions-reference"], database=AQ, substances=["Ca+2"])
+    made = tf.batch.template(["species-properties", "conditions-reference"], database=AQ, substances=["Ca+2"])
     calculation = made.batch()
     path = calculation.write(str(tmp_path / "p.csv"))
     text = pathlib.Path(path).read_text()
@@ -324,7 +324,7 @@ def test_a_saved_setup_finds_its_database_from_another_folder(tmp_path, monkeypa
     (tmp_path / "work" / "keep").mkdir(parents=True)
     (tmp_path / "data" / "aq.json").write_text(pathlib.Path(AQ).read_text())
     monkeypatch.chdir(tmp_path / "work")
-    made = tf.template(["species-properties", "conditions-reference"], database="../data/aq.json", substances=["Ca+2"])
+    made = tf.batch.template(["species-properties", "conditions-reference"], database="../data/aq.json", substances=["Ca+2"])
     path = made.save("keep/saved.yaml")
     assert "../../data/aq.json" in pathlib.Path(path).read_text()
     assert made.to_yaml().count("../data/aq.json") == 1             # the setup in memory keeps its path
@@ -350,3 +350,43 @@ def test_digits_of_the_conditions_go_on_a_batch():
     b = tf.ThermoBatch(AQ)
     tf.batch.load(setup(output={"digits": {"T": 1, "P": 3}})).apply_to(b)
     assert b.propertyDigits()["temperature"] == 1 and b.propertyDigits()["pressure"] == 3
+
+
+def test_a_saved_setup_with_a_summary_is_a_template(tmp_path, monkeypatch):
+    combined = tf.batch.template(["species-properties", "conditions-reference", "output-publication"])
+    combined.save(tmp_path / "species-at-25.yaml", summary="G, H, S, Cp and V at 25 degC, in kJ/mol")
+    assert (tmp_path / "species-at-25.yaml").read_text().startswith("# G, H, S, Cp and V at 25 degC, in kJ/mol\n")
+    monkeypatch.setenv("THERMOFUN_TEMPLATE_PATH", str(tmp_path))
+    assert tf.batch.catalog("species-at-25")["summary"] == "G, H, S, Cp and V at 25 degC, in kJ/mol"
+    table = tf.batch(template="species-at-25", database=AQ, substances=["Calcite"])["species"]
+    assert len(table.rows) == 1 and "kJ/mol" in table.to_text("md")
+    with pytest.raises(tf.BatchSetupError, match="one line"):
+        combined.save(tmp_path / "x.yaml", summary="two\nlines")
+
+
+def test_the_schema_of_a_batch_setup_is_committed_and_fits_every_template():
+    jsonschema = pytest.importorskip("jsonschema")
+    import json
+    import yaml
+    schema = json.loads(tf.BatchSetupCore.schema())
+    committed = json.loads((ROOT / "ThermoFun" / "Batch" / "batch.schema.json").read_text())
+    assert committed == schema, "run: python -c \"import thermofun as tf; print(tf.BatchSetupCore.schema())\" > ThermoFun/Batch/batch.schema.json"
+    jsonschema.Draft202012Validator.check_schema(schema)
+    validator = jsonschema.Draft202012Validator(schema)
+    for path in sorted((ROOT / "ThermoFun" / "Batch" / "Templates").glob("*.yaml")):
+        assert not list(validator.iter_errors(yaml.safe_load(path.read_text()))), path.name
+    assert tf.batch.schema()["properties"]["output"] == {"$ref": "#/$defs/output", "description": schema["properties"]["output"]["description"]}
+
+
+def test_a_key_of_the_schema_is_a_key_that_the_setup_takes_and_the_reverse():
+    schema = tf.batch.schema()
+    layout = schema["$defs"]["output"]["properties"]["layout"]
+    assert layout["enum"][0] == layout["default"] == "long"
+    for word in layout["enum"]:
+        tf.batch.template("species-properties", database=AQ, substances=["Ca+2"], layout=word).run()
+    with pytest.raises(tf.BatchSetupError, match="layout is one of long, wide, grid"):
+        tf.batch.template("species-properties", database=AQ, substances=["Ca+2"], layout="table").run()
+    with pytest.raises(tf.BatchSetupError):
+        tf.batch({"database": AQ, "conditions": {"T": [298.15], "P": [1e5]}, "results": [{"name": "x", "substances": ["Ca+2"], "properties": ["G"], "colour": 1}]})
+    assert "colour" not in schema["$defs"]["result"]["properties"]
+    assert set(schema["$defs"]["substance_rule"]["properties"]) == {"class", "aggregate_state", "elements", "only_elements", "charge", "match", "exclude"}

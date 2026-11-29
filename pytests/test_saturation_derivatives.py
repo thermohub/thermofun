@@ -14,7 +14,7 @@ LVS_HGK = [{"method": "WaterLVS83"}] + HGK
 def engine(methods):
     water = {"formula": "H2O@", "class": "water_solvent", "aggregate_state": "aqueous", "standard_state_properties": {"G": -237181},
              "methods": methods + [{"method": "JohnsonNorton91", "implementation": "gems"}]}
-    return tf.ThermoEngine(tf.Database({"thermohub": "2.0.0-draft.1", "substances": {"H2O@": water}}))
+    return tf.ThermoEngine(tf.Database({"thermohub": "2.0", "substances": {"H2O@": water}}))
 
 
 @pytest.mark.parametrize("methods,T", [(HGK, 373.15), (HGK, 473.15), (HGK, 573.15), (LVS_HGK, 646.5)])

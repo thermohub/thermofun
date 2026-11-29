@@ -103,7 +103,7 @@ def _na_engine(implementation):
           "standard_state_properties": {"G": -62591 * cal, "H": -57433 * cal, "S": 13.96 * cal},
           "methods": [{"method": "HKF88", "implementation": implementation, "units": {"energy": "cal", "pressure": "bar"},
                        "parameters": {"a1": 0.1839, "a2": -228.5, "a3": 3.256, "a4": -27260, "c1": 18.18, "c2": -29810, "omega": 33060}}]}
-    return tf.ThermoEngine(tf.Database({"thermohub": "2.0.0-draft.1", "substances": {"H2O@": water, "Na+": na}}))
+    return tf.ThermoEngine(tf.Database({"thermohub": "2.0", "substances": {"H2O@": water, "Na+": na}}))
 
 
 # The water of the implementation gems took the saturation branch only at P == Psat to 1e-14 bar. The engine writes Psat in Pa to

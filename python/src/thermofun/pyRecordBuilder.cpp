@@ -9,6 +9,7 @@
 namespace py = pybind11;
 
 #include <ThermoFun/RecordBuilder.h>
+#include <ThermoFun/RecordTemplates.h>
 
 namespace ThermoFun {
 
@@ -61,11 +62,22 @@ auto builder(RecordBuilder (*make)(const std::string&, const RecordFields&))
 
 void exportRecordBuilder(py::module& m)
 {
+    // the templates of records (thermofun.records: catalog, template)
+    py::class_<RecordTemplateInfo>(m, "RecordTemplateInfo", "A row of the catalog of the record templates")
+        .def_readonly("name", &RecordTemplateInfo::name)
+        .def_readonly("summary", &RecordTemplateInfo::summary, "the first line of the file: what it makes")
+        .def_readonly("kind", &RecordTemplateInfo::kind, "database, element, substance or reaction")
+        .def_readonly("source", &RecordTemplateInfo::source, "library, or the path of a file of THERMOFUN_TEMPLATE_PATH");
+    m.def("recordTemplateCatalog", py::overload_cast<>(&recordTemplateCatalog), "The record templates of the library and of THERMOFUN_TEMPLATE_PATH/records");
+    m.def("recordTemplateCatalog", py::overload_cast<const std::string&>(&recordTemplateCatalog), py::arg("name"), "One record template");
+    m.def("recordTemplate", &recordTemplate, py::arg("name"), "The YAML text of a record template, with a placeholder <...> for each value to give");
+    m.def("methodTemplate", &methodTemplate, py::arg("id"), py::arg("operates_on") = "",
+          "A method of a record as YAML, with a placeholder for each parameter and its unit (from the method catalog)");
     py::class_<RecordBuilder>(m, "RecordBuilder",
                               "Builds a v2 record. A value is a number, a text \"number unit\", or a dictionary {value, unit, uncertainty}: "
                               "the same forms as in a file")
-        .def_static("element", builder(&RecordBuilder::element), py::arg("symbol"), "An element record: number, molar_mass, class_, ...")
-        .def_static("substance", builder(&RecordBuilder::substance), py::arg("symbol"), "A substance record: formula, class_, aggregate_state, charge, name, ...")
+        .def_static("element", builder(&RecordBuilder::element), py::arg("symbol"), "An element record: number, molar_mass, ``class_``, ...")
+        .def_static("substance", builder(&RecordBuilder::substance), py::arg("symbol"), "A substance record: formula, ``class_``, aggregate_state, charge, name, ...")
         .def_static("reaction", builder(&RecordBuilder::reaction), py::arg("symbol"), "A reaction record: equation or stoichiometry, name, ...")
         .def_property_readonly("kind", &RecordBuilder::kind, "element, substance or reaction")
         .def_property_readonly("section", &RecordBuilder::section, "elements, substances or reactions")

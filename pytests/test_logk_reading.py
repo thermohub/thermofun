@@ -12,7 +12,7 @@ import thermofun as tf
 
 PSI = "pytests/PsiTDB2020-subset-thermofun.json"
 R, TR, LN10 = 8.31451, 298.15, math.log(10.0)
-HEADER = {"thermohub": "2.0.0-draft.1"}
+HEADER = {"thermohub": "2.0"}
 
 
 def component(symbol):

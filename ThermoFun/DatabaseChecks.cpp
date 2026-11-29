@@ -248,7 +248,7 @@ auto Database::saveDataset(const std::string& folder, bool yaml, bool readable) 
 
 auto checkRecord(const std::string& section, const std::string& symbol, const std::string& record) -> Diagnostics
 {
-    nlohmann::json document = {{"thermohub", "2.0.0-draft.1"}, {section, {{symbol, nlohmann::json::parse(record)}}}};
+    nlohmann::json document = {{"thermohub", Database::formatVersion()}, {section, {{symbol, nlohmann::json::parse(record)}}}};
     const std::string text = document.dump();
     Diagnostics found, out;
     model::readV2Document(text, found);

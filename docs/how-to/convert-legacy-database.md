@@ -95,7 +95,7 @@ A legacy `error` is read as a standard uncertainty (coverage factor 1). The lega
 
 ```console
 $ head -n 22 aq17.yaml
-thermohub: 2.0.0-draft.1
+thermohub: "2.0"
 generator: ThermoFun
 thermodataset: {symbol: aq17-gem, name: aq17-gem}
 elements:
