@@ -131,6 +131,7 @@ auto ThermoEngine::Impl::editValue(const ParameterRef& ref, Edit edit) -> void
 
 auto ParameterHandle::value() const -> double
 {
+    engine_->pimpl->dropStaleResults();   // checks preferences changed since the handle was made
     return engine_->pimpl->valueOf(ref_).value;
 }
 
@@ -138,6 +139,7 @@ auto ParameterHandle::setValue(double value_si) -> void
 {
     const auto ref = ref_;
     auto& impl = *engine_->pimpl;
+    impl.dropStaleResults();
     const auto current = impl.valueOf(ref);
     impl.editValue(ref, [&](auto& record) {
         auto* value = model::findValue(record, ref);
@@ -152,6 +154,7 @@ auto ParameterHandle::setValue(double value_si) -> void
 
 auto ParameterHandle::uncertainty() const -> std::optional<double>
 {
+    engine_->pimpl->dropStaleResults();
     const auto q = engine_->pimpl->valueOf(ref_);
     if (!q.uncertainty)
         return std::nullopt;

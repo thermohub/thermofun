@@ -31,15 +31,17 @@ auto ThermoEngine::Impl::withImplementations(std::shared_ptr<const model::Substa
         return record;
     auto copy = std::make_shared<model::SubstanceRecord>(*record);
     for (const auto& [id, implementation] : preferences.method_implementation)
-        for (auto& a : copy->methods)
-            if (a.method == model::MethodCatalog::instance().find(id)->id)
-                a.implementation = implementation;
+        if (const auto* spec = model::MethodCatalog::instance().find(id))   // checkPreferences rejects an unknown id
+            for (auto& a : copy->methods)
+                if (a.method == spec->id)
+                    a.implementation = implementation;
     // the model parameters of the preferences replace those the parameter sets gave
     for (const auto& [id, values] : preferences.method_parameters)
-        for (auto& a : copy->methods)
-            if (a.method == model::MethodCatalog::instance().find(id)->id)
-                for (const auto& [name, value] : values)
-                    a.parameters[name].value = value;
+        if (const auto* spec = model::MethodCatalog::instance().find(id))
+            for (auto& a : copy->methods)
+                if (a.method == spec->id)
+                    for (const auto& [name, value] : values)
+                        a.parameters[name].value = value;
     return copy;
 }
 
@@ -51,15 +53,17 @@ auto ThermoEngine::Impl::withImplementations(std::shared_ptr<const model::Reacti
         return record;
     auto copy = std::make_shared<model::ReactionRecord>(*record);
     for (const auto& [id, implementation] : preferences.method_implementation)
-        for (auto& a : copy->methods)
-            if (a.method == model::MethodCatalog::instance().find(id)->id)
-                a.implementation = implementation;
+        if (const auto* spec = model::MethodCatalog::instance().find(id))   // checkPreferences rejects an unknown id
+            for (auto& a : copy->methods)
+                if (a.method == spec->id)
+                    a.implementation = implementation;
     // the model parameters of the preferences replace those the parameter sets gave
     for (const auto& [id, values] : preferences.method_parameters)
-        for (auto& a : copy->methods)
-            if (a.method == model::MethodCatalog::instance().find(id)->id)
-                for (const auto& [name, value] : values)
-                    a.parameters[name].value = value;
+        if (const auto* spec = model::MethodCatalog::instance().find(id))
+            for (auto& a : copy->methods)
+                if (a.method == spec->id)
+                    for (const auto& [name, value] : values)
+                        a.parameters[name].value = value;
     return copy;
 }
 

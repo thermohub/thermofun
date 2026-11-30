@@ -149,3 +149,27 @@ def test_method_parameters_must_name_a_model_parameter():
         p.method_parameters = bad
         with pytest.raises(Exception):
             e.preferences = p
+
+
+def test_tfmax_below_355_c_is_rejected():
+    e = engine("gems")
+    p = e.preferences
+    p.method_parameters = {"HKF88": {"Tfmax": 600.0}}
+    with pytest.raises(Exception):
+        e.preferences = p
+    faded("gems", 628.15)   # the default itself is allowed
+
+
+def test_a_handle_checks_preferences_changed_after_it_was_made():
+    e = engine("gems")
+    a1 = e.parameter("Na+", "HKF88", "a1")
+    e.preferences.method_parameters = {"NoSuchMethod": {"Tfmax": 700.0}}   # in place: not checked when set
+    for read in (a1.value, a1.uncertainty, lambda: a1.setValue(0.2)):
+        with pytest.raises(Exception):
+            read()
+
+
+def test_the_summary_names_the_method_parameters():
+    e = faded("gems", 673.15)
+    assert e.summary().options["method_parameters.HKF88.Tfmax"] == "673.15"
+    assert "method_parameters.HKF88.Tfmax = 673.15" in e.summary().text()

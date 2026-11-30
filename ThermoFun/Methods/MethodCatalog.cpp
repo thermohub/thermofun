@@ -307,7 +307,7 @@ auto substanceMethods() -> std::vector<MethodSpec>
     m.push_back(Spec("HKF88", "Revised HKF equation of state", "Calculates the properties of an aqueous species from the revised Helgeson-Kirkham-Flowers equation of state.",
                      "Tanger and Helgeson (1988); Shock et al. (1992)")
                     .alias({"HKFReaktoro", "HKFGems"}).base().classes(solutes).solvent().dielectric().impl({"reaktoro", "gems"}).add(hkfParameters())
-                    .variable("g", "Ao", "the g function of Shock et al. (1992): the shift of the effective electrostatic radius with T and P (0 for a neutral species); its term f only at 155-355 C below 1000 bar, as SUPCRT92; below 350 kg/m3 of water held at its value at 350 kg/m3")
+                    .variable("g", "Ao", "the g function of Shock et al. (1992): the shift of the effective electrostatic radius with T and P (0 for a neutral species); its term f at 155-355 C below 1000 bar, as SUPCRT92, with the default Tfmax; a higher Tfmax lets f fade out up to Tfmax; below 350 kg/m3 of water held at its value at 350 kg/m3")
                     .variable("re", "Ao", "the effective electrostatic radius of the species at T and P (0 for a neutral species)")
                     .variable("omega", "J/mol", "the conventional Born coefficient at T and P")
                     .variable("omega_reference", "J/mol", "the Born coefficient at the reference T and P (the parameter omega)")
@@ -321,7 +321,7 @@ auto substanceMethods() -> std::vector<MethodSpec>
                                     {"zeta", "parameter of the effective radius, A"}, {"gr", "g function at the reference"},
                                     {"ag1", "coefficient of a_g"}, {"ag2", "coefficient of a_g"}, {"ag3", "coefficient of a_g"}, {"bg1", "coefficient of b_g"}, {"bg2", "coefficient of b_g"}, {"bg3", "coefficient of b_g"},
                                     {"af1", "coefficient of f(T)"}, {"af2", "coefficient of f(P)"}, {"af3", "coefficient of f(P)"}, {"Dmax", "largest density of water of the model, g/cm3"},
-                                    {"Tfmax", "T where the difference function f of the g function has faded out, K; 628.15 (355 C): f only in region II, as SUPCRT92"}})));
+                                    {"Tfmax", "T where the difference function f of the g function has faded out, K, 628.15 (355 C) or more; 628.15: f only in region II, as SUPCRT92"}})));
     {
         Spec s("AkinfievDiamond03", "Model of Akinfiev and Diamond", "Calculates the properties of a dissolved gas or neutral species from those of the gas and of water.",
                "Akinfiev and Diamond (2003)");

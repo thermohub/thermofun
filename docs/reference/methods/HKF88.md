@@ -74,7 +74,7 @@ Quantities of the model that the terms come from, not summed, in SI units: on th
 
 | Name | SI unit | What it is |
 |---|---|---|
-| `g` | Ao | the g function of Shock et al. (1992): the shift of the effective electrostatic radius with T and P (0 for a neutral species); its term f only at 155-355 C below 1000 bar, as SUPCRT92; below 350 kg/m3 of water held at its value at 350 kg/m3 |
+| `g` | Ao | the g function of Shock et al. (1992): the shift of the effective electrostatic radius with T and P (0 for a neutral species); its term f at 155-355 C below 1000 bar, as SUPCRT92, with the default Tfmax; a higher Tfmax lets f fade out up to Tfmax; below 350 kg/m3 of water held at its value at 350 kg/m3 |
 | `re` | Ao | the effective electrostatic radius of the species at T and P (0 for a neutral species) |
 | `omega` | J/mol | the conventional Born coefficient at T and P |
 | `omega_reference` | J/mol | the Born coefficient at the reference T and P (the parameter omega) |
