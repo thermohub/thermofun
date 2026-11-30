@@ -211,7 +211,7 @@ auto Output::foutResults()-> void
     auto fromUnits      = defaultPropertyUnits;
     auto toUnits        = pimpl->api.units();
     auto tpPairs        = pimpl->api.TPpairs();
-    auto results        = pimpl->api.results();
+    const auto& results = pimpl->api.results();
 
     if (outSettings.loopOverTPpairsFirst)
     {j_size = tpPairs.size(); i_size = symbols.size();}
@@ -268,7 +268,7 @@ auto Output::foutResultsTransposed()-> void
     auto fromUnits      = defaultPropertyUnits;
     auto toUnits        = pimpl->api.units();
     auto tpPairs        = pimpl->api.TPpairs();
-    auto results        = pimpl->api.results();
+    const auto& results = pimpl->api.results();
     auto symbols        = pimpl->api.symbols();
 
     if (outSettings.loopOverTPpairsFirst)
@@ -330,7 +330,7 @@ auto Output::foutPropertyGrid(const std::string &property, const size_t &index_p
     auto fromUnits      = defaultPropertyUnits;
     auto toUnits        = pimpl->api.units();
     auto tpPairs        = pimpl->api.TPpairs();
-    auto results        = pimpl->api.results();
+    const auto& results = pimpl->api.results();
     auto symbols        = pimpl->api.symbols();
     auto temperatures   = pimpl->api.Temperatures();
     auto pressures      = pimpl->api.Pressures();

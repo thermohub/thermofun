@@ -170,7 +170,7 @@ private:
 
     // Substances
     auto symbols        () -> const vstr;
-    auto results        () -> const vvThScalar;
+    auto results        () -> const vvThScalar&;
 
     auto TPpairs        () -> const vvd;
     auto Temperatures   () -> const std::vector <double>;

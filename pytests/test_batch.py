@@ -85,6 +85,35 @@ def test_toCSVPropertyGrid_in_both_directions():
     assert lines[1][2] == across[1][2]                       # T = 25, P = 1000 in both
 
 
+def test_results_calculated_before_are_written_to_the_grid(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    engine = tf.ThermoEngine(AQ)
+    names = ["Calcite = Ca+2 + CO3-2", "H2O@ = H+ + OH-"]
+    temperatures, pressures = [25.0, 100.0, 200.0], [100.0, 1000.0]
+    results = [engine.thermoPropertiesReactionFromReactants(t + 273.15, p * 1e5, name)
+               for name in names for p in pressures for t in temperatures]       # reaction, then P, then T
+    before = [r.log_equilibrium_constant.val for r in results]
+
+    batch = tf.ThermoBatch(engine)
+    batch.setPropertiesUnits(["temperature", "pressure"], ["degC", "bar"])
+    batch.setPropertiesDigits(["logKr", "pressure"], [6, 3])
+    preferences = tf.BatchPreferences()
+    preferences.loopTemperatureThenPressure = False
+    batch.setBatchPreferences(preferences)
+    output = batch.thermoPropertiesReaction(temperatures, pressures, names, ["logKr"], results)
+    for file in ("first.csv", "second.csv"):                                      # writing does not use up the results
+        output.toCSVPropertyGrid(file)
+
+    first = (tmp_path / "logKr_first.csv").read_text()
+    assert first == (tmp_path / "logKr_second.csv").read_text()
+    rows = [row for row in csv.reader(first.splitlines()) if row and not row[0].startswith("#")][1:]
+    assert [row[0] for row in rows] == [names[0]] * 2 + [names[1]] * 2
+    written = [float(value) for row in rows for value in row[2:]]
+    assert written == pytest.approx(before, abs=1e-6)
+    assert [value for row in output.to2DVectorDouble() for value in row] == pytest.approx(before, rel=1e-12)
+    assert [r.log_equilibrium_constant.val for r in results] == before           # the list of the caller is not changed
+
+
 @pytest.mark.parametrize("output,text", [({"number_format": "scientific", "digits": 3}, "e+"), ({"number_format": "fixed", "digits": 1}, "."), ({"csv_separator": ";"}, ";")])
 def test_number_format_and_separator(output, text):
     spec = setup(output=output)

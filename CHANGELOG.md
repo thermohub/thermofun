@@ -5,6 +5,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- **`ThermoBatch` copied its results several times.** A list of results given to `thermoPropertiesSubstance` or
+  `thermoPropertiesReaction`, and the values kept for the output, are now passed by reference. For 200 000 reaction results
+  written to one property grid, the peak memory goes from about 2.5 GB to 1.8 GB. The output does not change.
+
 ## [2.0.0] - 2026-11-29
 
 "Review Xn" names a finding of the external review of the v2 branch (November 2026); the entry says what it was.
