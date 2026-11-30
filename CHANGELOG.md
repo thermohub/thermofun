@@ -5,6 +5,24 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- **HKF88: the model parameter `Tfmax`** (K, default 628.15 = 355 C). Above 355 C below 1000 bar the difference function f of
+  the g function fades out to 0 at `Tfmax` with a cosine weight, so g and dg/dT stay continuous. The default stops f at 355 C,
+  the rule of SUPCRT92, with the jump of g there. A higher value (for example 673.15) removes the jump; the values between
+  355 C and `Tfmax` are then not those of a published model. Both implementations.
+- **`EnginePreferences.method_parameters`**: method id -> {model parameter -> value}, for example `{"HKF88": {"Tfmax": 673.15}}`.
+  It replaces that value of the parameter set for every record, also in files of the old format, which cannot name a set.
+
+### Changed
+
+- **Legacy files: the value 7777777 is used as given** (LEG-QRK-013, now Info). GEMS databases give it where no value was
+  measured, so that the substance does not form (slop98: G and H of 40 minerals). 2.0.0 read it as no value, and the G of
+  such a record became 0; GEMS and ThermoFun 0.x use the number. Golden data: 14A-Am, 7A-Csd and Pd-Oxn of slop98 are as in 0.x.
+- **Legacy files: a record that is not a gas does not get the ideal gas volume** (LEG-QRK-014). GEMS exports write `mv_pvnrt`
+  into records of surface species and other non-gases. 2.0.0 gave them V = RT/P (0.0248 m3/mol at 25 C, 1 bar), and a
+  substance defined by a reaction with them took it over. GEMS and ThermoFun 0.x use the method only for a gas.
+
 ### Fixed
 
 - **`ThermoBatch` copied its results several times.** A list of results given to `thermoPropertiesSubstance` or
