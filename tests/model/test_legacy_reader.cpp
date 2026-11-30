@@ -565,9 +565,8 @@ void testAllDatabases()
             for (const char* key : {"sm_gibbs_energy", "sm_enthalpy"})
                 if (rec.contains(key) && rec[key].contains("values") && !rec[key]["values"].empty() && rec[key]["values"][0].is_number())
                 {
-                    // 7777777 is the mark of GEMS exports for no value: the property is missing (LEG-QRK-013)
-                    const bool mark = rec[key]["values"][0].get<double>() == 7777777.0;
-                    CHECK(s.standard_state_properties.count(key == std::string("sm_gibbs_energy") ? PropertyName::G : PropertyName::H) == (mark ? 0u : 1u));
+                    // a number is read as the value, 7777777 too (LEG-QRK-013: the value GEMS databases give where none was measured)
+                    CHECK(s.standard_state_properties.count(key == std::string("sm_gibbs_energy") ? PropertyName::G : PropertyName::H) == 1u);
                 }
             ++substances;
         }

@@ -103,12 +103,10 @@ auto readQuantity(const json& j, const char* key, const std::string& unitDefault
         return std::nullopt;
     }
 
-    // 7777777 is the mark of GEMS exports for no value (slop98: G and H of 40 minerals)
+    // 7777777 is the value GEMS databases give where no measured value exists (slop98: G and H of 40 minerals). It is a
+    // decision of the database and is used as the value, as GEMS uses it (owner, 2026-11-30)
     if (entry["values"][0].get<double>() == 7777777.0)
-    {
-        legacy::reportQuirk(c.diagnostics, "LEG-QRK-013", where(c, key), "7777777 is the mark for no value: the property is missing");
-        return std::nullopt;
-    }
+        legacy::reportQuirk(c.diagnostics, "LEG-QRK-013", where(c, key), "the value is 7777777, the value GEMS databases give where no measured value exists: it is used as given");
 
     Quantity q;
     q.written.unit = written;
@@ -167,6 +165,20 @@ namespace ThermoFun::model {
 using namespace legacyreader;
 
 namespace {
+
+/// GEMS exports write the ideal gas volume (mv_pvnrt) into records that are not gases, for example surface species. GEMS and
+/// ThermoFun 0.x use it only for a gas (class gas_fluid); for any other record it changes nothing. It is removed here, so a
+/// surface species does not get V = RT/P (owner, 2026-11-30)
+void dropIdealGasOfNonGas(SubstanceRecord& s, const Context& c)
+{
+    if (s.class_ == SubstanceClass::GasFluid)
+        return;
+    const auto before = s.methods.size();
+    s.methods.erase(std::remove_if(s.methods.begin(), s.methods.end(), [](const MethodApplication& a) { return a.method == "IdealGas"; }),
+                    s.methods.end());
+    if (s.methods.size() != before)
+        legacy::reportQuirk(c.diagnostics, "LEG-QRK-014", where(c), "the record is not a gas and names the ideal gas volume (mv_pvnrt): the method is not used, as in GEMS");
+}
 
 /// The water of GEMS (water_eos_hgk84_lvs83_gems) is HGK with the equation of Levelt Sengers et al. near the critical
 /// point: in a record these are two methods, WaterLVS83 in its region before WaterHGK84 (decision 0028)
@@ -254,6 +266,7 @@ auto readLegacySubstance(const std::string& text, const LegacyReadOptions& optio
             s.standard_state_properties[slot.property] = *q;
 
     readSubstanceMethods(j, s, c);
+    dropIdealGasOfNonGas(s, c);
 
     addImpliedLVS83(s);
 
@@ -410,6 +423,7 @@ void readLegacyMethods(const std::vector<LegacyMethodEntry>& entries, double exp
     record.structural.erase("kappa0");
     record.preferred_property_source.reset();
     readSubstanceMethods(j, record, c);
+    dropIdealGasOfNonGas(record, c);
     addImpliedLVS83(record);
 }
 
