@@ -37,12 +37,12 @@ auto ThermoEngine::Impl::valueOf(const ParameterRef& ref) const -> model::Quanti
     model::ReactionRecord r;
     if (isOfReaction(ref))
     {
-        r = *model::withParameterSets(database.getReaction(ref.symbol).record(), database.parameterSets());
+        r = *withImplementations(database.getReaction(ref.symbol).record());
         found = model::findValue(r, ref);
     }
     else
     {
-        s = *model::withParameterSets(database.getSubstance(ref.symbol).record(), database.parameterSets());
+        s = *withImplementations(database.getSubstance(ref.symbol).record());
         found = model::findValue(s, ref);
     }
     // a constant of the method that the record does not replace

@@ -104,3 +104,48 @@ def test_the_volume_is_that_of_optimb(implementation):
     for t, p, wanted in OPTIMB_V:
         # OptimB: G in single precision, its own HGK water, its V from a difference of G over 1 bar: 0.01 cm3/mol
         assert e.thermoPropertiesSubstance(t + 273.15, p * 1e5, "Na+").volume.val * 1e6 == pytest.approx(wanted, abs=1e-2), (t, p)
+
+
+# Tfmax (K): above 355 C below 1000 bar f fades out to 0 at Tfmax instead of stopping at 355 C (owner, 2026-11-30). The default
+# 628.15 K (355 C) is the rule of SUPCRT92. The fade-out is not a published model: it removes the jump of g at 355 C.
+def faded(implementation, tfmax):
+    e = engine(implementation)
+    p = e.preferences
+    p.method_parameters = {"HKF88": {"Tfmax": tfmax}}
+    e.preferences = p
+    return e
+
+
+@pytest.mark.parametrize("implementation", ["reaktoro", "gems"])
+def test_tfmax_at_355_c_is_the_rule_of_supcrt92(implementation):
+    e, d = faded(implementation, 628.15), engine(implementation)
+    for t, p, _ in OPTIMB:
+        assert g(e, t, p) == g(d, t, p), (t, p)
+
+
+@pytest.mark.parametrize("implementation", ["reaktoro", "gems"])
+def test_tfmax_fades_f_out_without_a_jump(implementation):
+    e, d = faded(implementation, 673.15), engine(implementation)
+    # continuous at 355 C, where SUPCRT92 jumps by -0.0079 A at 300 bar
+    assert g(e, 355.001, 300) == pytest.approx(g(e, 354.999, 300), abs=1e-5)
+    assert g(d, 355.001, 300) - g(d, 354.999, 300) < -0.007
+    # between 355 C and Tfmax between the two rules; from Tfmax on the rule of SUPCRT92
+    assert g(d, 380, 500) < g(e, 380, 500) < g(d, 354.99, 500)
+    for t in (400, 450):
+        assert g(e, t, 500) == pytest.approx(g(d, t, 500), abs=1e-12), t
+    # S = -dG/dT and V = dG/dP also where the weight changes
+    for t in (356.0, 380.0, 399.0):
+        T, P, h, hp = t + 273.15, 500e5, 1e-3, 500e5 * 1e-6
+        G = lambda T, P: e.thermoPropertiesSubstance(T, P, "Na+").gibbs_energy.val
+        r = e.thermoPropertiesSubstance(T, P, "Na+")
+        assert (G(T + h, P) - G(T - h, P)) / (2 * h) == pytest.approx(-r.entropy.val, rel=1e-6), t
+        assert (G(T, P + hp) - G(T, P - hp)) / (2 * hp) == pytest.approx(r.volume.val, rel=1e-5), t
+
+
+def test_method_parameters_must_name_a_model_parameter():
+    e = engine("gems")
+    for bad in ({"HKF88": {"a1": 1.0}}, {"NoSuchMethod": {"Tfmax": 700.0}}):
+        p = e.preferences
+        p.method_parameters = bad
+        with pytest.raises(Exception):
+            e.preferences = p

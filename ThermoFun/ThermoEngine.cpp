@@ -5,6 +5,7 @@
 #include "ThermoEngineImpl.h"
 #include <ThermoFun/Common/OutsideRange.h>
 #include <algorithm>
+#include <cmath>
 #include <stdexcept>
 #include <cctype>
 #include <ThermoFun/Common/PhysicalConstants.h>
@@ -56,6 +57,21 @@ void checkPreferences(const EnginePreferences& p)
                 if (!k.empty())
                     message += " " + k;
             throw std::invalid_argument(message + ".");
+        }
+    }
+    for (const auto& [id, values] : p.method_parameters)
+    {
+        const auto* spec = model::MethodCatalog::instance().find(id);
+        if (!spec)
+            throw std::invalid_argument("method_parameters: there is no method " + id + ".");
+        for (const auto& [name, value] : values)
+        {
+            const auto it = std::find_if(spec->parameters.begin(), spec->parameters.end(),
+                                         [&](const auto& q) { return q.model_parameter && q.name == name; });
+            if (it == spec->parameters.end())
+                throw std::invalid_argument("method_parameters: " + name + " is not a model parameter of " + spec->id + ".");
+            if (!std::isfinite(value))
+                throw std::invalid_argument("method_parameters: the value of " + spec->id + " " + name + " is not a number.");
         }
     }
 }

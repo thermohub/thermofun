@@ -244,8 +244,11 @@ auto functionG(real T, real P, const PropertiesSolventAD& ps, const HKFModelPara
     // Region II of Shock and others (1992), Fig. 6 on page 809: 155-355 C and P <= 1000 bar, where the difference function f
     // was fitted; the rule of SUPCRT92 (and of this code before 2017). Outside it f is not used: g jumps at 355 C below
     // 1000 bar (by -0.008 A at 300 bar), but f grows as ((T - 155)/300)^16 and gives g of +5 to +800 A at 500-600 C.
-    // Open at 155 C and 1000 bar, where f and its derivatives are 0 (the derivatives divide by T - 155 and 1000 - P)
-    if (TdegC > 155.0 && TdegC <= 355.0 && Pbar < 1000.0)
+    // Open at 155 C and 1000 bar, where f and its derivatives are 0 (the derivatives divide by T - 155 and 1000 - P).
+    // With Tfmax above 355 C, f fades out between 355 C and Tfmax instead of stopping at 355 C (hkfFadeWeight).
+    real w, wT, wTT;
+    hkfFadeWeight(TdegC, constants.Tfmax, w, wT, wTT);
+    if (TdegC > 155.0 && Pbar < 1000.0 && w > 0.0)
     {
         // Use equations (32)-(44) of Shock and others (1992) to compute the function g and its partial derivatives on region II
         const auto af1 = constants.af1; // unit: K
@@ -268,12 +271,12 @@ auto functionG(real T, real P, const PropertiesSolventAD& ps, const HKFModelPara
         const auto fpP  = -(3.0 * af2*auxP1 +  4.0 * af3*auxP2)/(auxP*1.e+5);       // convert derivative from bar to Pa
         const auto fpPP =  (6.0 * af2*auxP1 + 12.0 * af3*auxP2)/pow(auxP*1.e+5, 2); // convert derivative from bar^2 to Pa^2
 
-        g   -= ft  * fp;
-        gT  -= fp  * ftT;
-        gP  -= ft  * fpP;
-        gTT -= fp  * ftTT;
-        gTP -= ftT * fpP;
-        gPP -= ft  * fpPP;
+        g   -= w * ft  * fp;
+        gT  -= w * fp  * ftT + wT * ft * fp;
+        gP  -= w * ft  * fpP;
+        gTT -= w * fp  * ftTT + 2.0 * wT * fp * ftT + wTT * ft * fp;
+        gTP -= w * ftT * fpP + wT * ft * fpP;
+        gPP -= w * ft  * fpPP;
     }
 
     return funcG;

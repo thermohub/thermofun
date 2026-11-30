@@ -212,8 +212,11 @@ auto gShok2(real TC, real Pbar, const PropertiesSolventAD&ps, const HKFModelPara
     // Region II of Shock and others (1992), Fig. 6 on page 809: 155-355 C and P <= 1000 bar, where the difference function f
     // was fitted; the rule of SUPCRT92 (and of this code before 2017). Outside it f is not used: g jumps at 355 C below
     // 1000 bar (by -0.008 A at 300 bar), but f grows as ((T - 155)/300)^16 and gives g of +5 to +800 A at 500-600 C.
-    // Open at 155 C and 1000 bar, where f and its derivatives are 0 (the derivatives divide by T - 155 and 1000 - P)
-    if (TC > 155.0 && TC <= 355.0 && Pbar < 1000.0)
+    // Open at 155 C and 1000 bar, where f and its derivatives are 0 (the derivatives divide by T - 155 and 1000 - P).
+    // With Tfmax above 355 C, f fades out between 355 C and Tfmax instead of stopping at 355 C (hkfFadeWeight).
+    real w, wT, wTT;
+    hkfFadeWeight(TC, constants.Tfmax, w, wT, wTT);
+    if (TC > 155.0 && Pbar < 1000.0 && w > 0.0)
     {
         tempy = ((TC - 155.0) / 300.0);
         ft = pow(tempy,4.8) + cC[0] * pow(tempy,16.);
@@ -228,10 +231,10 @@ auto gShok2(real TC, real Pbar, const PropertiesSolventAD&ps, const HKFModelPara
         dfdT = fp * dftdT;
         d2fdT2 = fp * dftdTT;
 
-        g.g -= f;
-        g.gP -= dfdP/1e05; // from bar to Pa
-        g.gT -= dfdT;
-        g.gTT -= d2fdT2;
+        g.g -= w * f;
+        g.gP -= w * dfdP/1e05; // from bar to Pa
+        g.gT -= w * dfdT + wT * f;
+        g.gTT -= w * d2fdT2 + 2.0 * wT * dfdT + wTT * f;
     }
 
     return g;

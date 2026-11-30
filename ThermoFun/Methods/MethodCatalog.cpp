@@ -320,7 +320,8 @@ auto substanceMethods() -> std::vector<MethodSpec>
                                     {"Tr", "reference T, K"}, {"Pr", "reference P, bar"}, {"Zr", "Born function Z at the reference"}, {"Yr", "Born function Y at the reference"},
                                     {"zeta", "parameter of the effective radius, A"}, {"gr", "g function at the reference"},
                                     {"ag1", "coefficient of a_g"}, {"ag2", "coefficient of a_g"}, {"ag3", "coefficient of a_g"}, {"bg1", "coefficient of b_g"}, {"bg2", "coefficient of b_g"}, {"bg3", "coefficient of b_g"},
-                                    {"af1", "coefficient of f(T)"}, {"af2", "coefficient of f(P)"}, {"af3", "coefficient of f(P)"}, {"Dmax", "largest density of water of the model, g/cm3"}})));
+                                    {"af1", "coefficient of f(T)"}, {"af2", "coefficient of f(P)"}, {"af3", "coefficient of f(P)"}, {"Dmax", "largest density of water of the model, g/cm3"},
+                                    {"Tfmax", "T where the difference function f of the g function has faded out, K; 628.15 (355 C): f only in region II, as SUPCRT92"}})));
     {
         Spec s("AkinfievDiamond03", "Model of Akinfiev and Diamond", "Calculates the properties of a dissolved gas or neutral species from those of the gas and of water.",
                "Akinfiev and Diamond (2003)");
