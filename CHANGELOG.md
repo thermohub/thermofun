@@ -10,9 +10,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **HKF88: the model parameter `Tfmax`** (K, default 628.15 = 355 C). Above 355 C below 1000 bar the difference function f of
   the g function fades out to 0 at `Tfmax` with a cosine weight, so g and dg/dT stay continuous. The default stops f at 355 C,
   the rule of SUPCRT92, with the jump of g there. A higher value (for example 673.15) removes the jump; the values between
-  355 C and `Tfmax` are then not those of a published model. Both implementations.
+  355 C and `Tfmax` are then not those of a published model. A value below 628.15 is rejected. Both implementations.
 - **`EnginePreferences.method_parameters`**: method id -> {model parameter -> value}, for example `{"HKF88": {"Tfmax": 673.15}}`.
   It replaces that value of the parameter set for every record, also in files of the old format, which cannot name a set.
+  `summary()` lists each value under `options`, as `method_parameters.<method>.<parameter>`.
 
 ### Changed
 
