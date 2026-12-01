@@ -14,6 +14,7 @@
 
 #include <ThermoFun/Common/PhysicalConstants.h>
 #include <ThermoFun/Methods/MethodCatalog.h>
+#include <ThermoFun/Engine/ReactionBinding.h>
 
 namespace ThermoFun::model {
 
@@ -373,6 +374,23 @@ void checkUnusedVolume(Diagnostics& diag, const ReactionRecord& r, const std::st
            std::string("dV = ") + value + " is given, but no method of the reaction depends on P: it is not used, and V of the reaction is not defined.");
 }
 
+/// A substance defined by a reaction with its own pressure method, while the reaction carries the effect of P too: the engine takes V from the
+/// reaction (dG/dP) and does not use the own method, which would count P twice
+void checkPressureInTwoPlaces(Diagnostics& diag, const SubstanceRecord& s, const ReactionRecord& r, const std::string& path)
+{
+    if (!hasOwnPressureMethod(s) || r.methods.empty() || !methodsCarryPressure(r))
+        return;
+    const bool base = std::any_of(s.methods.begin(), s.methods.end(), [](const auto& a) {
+        const auto* spec = MethodCatalog::instance().find(a.method, OperatesOn::Substance);
+        return spec && spec->contributes_to.base;
+    });
+    const bool fromReaction = s.preferred_property_source == PropertySource::Reaction || (!base && s.preferred_property_source != PropertySource::Direct);
+    if (!fromReaction)
+        return;
+    report(diag, "V2-MTH-031", s.symbol, path + "/methods",
+           "The substance has a pressure method, and its defining reaction " + r.symbol + " carries the effect of P too: V comes from the reaction, the own method is not used.");
+}
+
 } // namespace
 
 auto validateRecords(const V2Records& records, const FormulaParser& parseFormula) -> Diagnostics
@@ -405,6 +423,8 @@ auto validateRecords(const V2Records& records, const FormulaParser& parseFormula
                 report(diag, "V2-REF-001", r.symbol, path + "/defining_reaction", "The reaction " + r.defining_reaction + " is not in the database.");
             else if (std::none_of(it->second->stoichiometry.begin(), it->second->stoichiometry.end(), [&](const auto& s) { return s.first == r.symbol; }))
                 report(diag, "V2-REF-001", r.symbol, path + "/defining_reaction", "The reaction " + r.defining_reaction + " does not name the substance.");
+            else
+                checkPressureInTwoPlaces(diag, r, *it->second, path);
         }
         for (std::size_t i = 0; i < r.data_sources.size(); ++i)
             if (isReferenceCode(r.data_sources[i]) && !sources.empty() && !sources.count(r.data_sources[i]))

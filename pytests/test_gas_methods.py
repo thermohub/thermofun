@@ -260,6 +260,20 @@ def test_the_own_volume_of_the_substance_is_kept_when_the_reaction_volume_is_not
     assert volume == pytest.approx(5.0)
 
 
+def test_an_own_volume_with_a_reaction_that_carries_pressure_is_not_used_and_reported(tmp_path):
+    """The effect of P in two places: the reaction (ReactionConstantVolume with dV) wins, V of X = dV + V of A, the own volume is not used (V2-MTH-031)."""
+    change, volume, _ = defined([LOGK, {"method": {"13": "dr_volume_constant"}}], {"drsm_volume": {"values": [4.0]}}, OWN, tmp_path)
+    assert volume == pytest.approx(6.0)             # not the own 5
+    assert change == pytest.approx(6.0 * BAR)
+    codes = {(d.record, d.code) for d in tf.Database(str(tmp_path / "defined.json")).validate().all()}
+    assert ("X", "V2-MTH-031") in codes
+
+
+def test_an_own_volume_with_a_reaction_without_pressure_is_not_reported(tmp_path):
+    defined([LOGK], {}, OWN, tmp_path)
+    assert "V2-MTH-031" not in {d.code for d in tf.Database(str(tmp_path / "defined.json")).validate().all()}
+
+
 def test_a_volume_of_reaction_with_its_pressure_method_is_defined(tmp_path):
     defined([LOGK, {"method": {"13": "dr_volume_constant"}}], {"drsm_volume": {"values": [3.0]}}, None, tmp_path)
     engine = tf.ThermoEngine(str(tmp_path / "defined.json"))

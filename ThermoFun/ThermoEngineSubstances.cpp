@@ -3,6 +3,8 @@
 
 // The properties of substances and of the solvent, in the canonical convention.
 
+#include <mutex>
+#include <set>
 #include "ThermoEngineImpl.h"
 #include <ThermoFun/Common/OutsideRange.h>
 #include <ThermoFun/Methods/Water/Reaktoro/WaterUtils.hpp>
@@ -527,23 +529,7 @@ auto ThermoEngine::Impl::reactionCarriesPressure(const Reaction& reaction) const
     const auto record = reaction.record();
     if (reactionFromReactants(reaction))
         return true;  // its species do
-    // a table of log K in T and P has the effect of P in it
-    for (const auto& a : record->methods)
-        if (a.method == "LogKTable" && a.table && a.table->pressures.size() >= 2)
-            if (const auto it = a.table->values.find("logK"); it != a.table->values.end() && it->second.size() == a.table->temperatures.size() * a.table->pressures.size())
-                return true;
-    const auto volume = record->reaction_properties.find(model::ReactionPropertyName::dV);
-    const bool hasVolume = volume != record->reaction_properties.end() && volume->second.value != 0.0;
-    for (const auto& a : record->methods)
-    {
-        const auto* spec = model::MethodCatalog::instance().find(a.method, model::OperatesOn::Reaction);
-        if (!spec || (spec->depends_on != model::Dependence::P && spec->depends_on != model::Dependence::TP))
-            continue;
-        // a model of log K has P in it; a method of the volume works on the reference volume of the reaction
-        if (spec->reaction_contributes_to.base || hasVolume)
-            return true;
-    }
-    return false;
+    return model::methodsCarryPressure(*record);
 }
 
 auto ThermoEngine::Impl::dataPressure(double T, const Substance& substance) const -> double
@@ -612,12 +598,19 @@ auto ThermoEngine::Impl::hasBaseMethod(const model::SubstanceRecord& record) -> 
 
 auto ThermoEngine::Impl::pressureFromRecord(const Substance& substance, const Reaction& reaction) const -> bool
 {
-    const auto& methods = substance.record()->methods;
-    const bool own = std::any_of(methods.begin(), methods.end(), [](const auto& a) {
-        const auto* spec = model::MethodCatalog::instance().find(a.method, model::OperatesOn::Substance);
-        return spec && !spec->contributes_to.base && (spec->depends_on == model::Dependence::P || spec->depends_on == model::Dependence::TP);
-    });
-    return own && !reactionCarriesPressure(reaction);
+    if (!model::hasOwnPressureMethod(*substance.record()))
+        return false;
+    if (!reactionCarriesPressure(reaction))
+        return true;
+    // both give the effect of P: the reaction is used, the own term would count it twice (V2-MTH-031)
+    static std::mutex mutex;
+    static std::set<std::string> warned;
+    std::lock_guard<std::mutex> lock(mutex);
+    if (warned.insert(substance.symbol()).second)
+        thfun_logger->warn("Substance {}: its record has a pressure method, but its defining reaction {} also carries the effect of P; V is dG/dP of the "
+                           "reaction and the own pressure method is not used (give the pressure in one place only, V2-MTH-031)",
+                           substance.symbol(), reaction.symbol());
+    return false;
 }
 
 auto ThermoEngine::Impl::pressureCorrections(const Substance& substance) const -> std::shared_ptr<const model::BoundSubstance>
