@@ -620,7 +620,9 @@ auto ThermoEngine::Impl::chainPressure(const Substance& substance, const Reactio
 {
     if (model::hasOwnPressureMethod(*substance.record()) && !reactionCarriesPressure(reaction))
         return ChainPressure::Own;
-    // every other species needs a volume at the reference state of the reaction (a gas in its standard state, H+ and e- have 0)
+    // every other species needs a volume at the reference state of the reaction (a gas in its standard state, H+ and e- have 0): the value of
+    // its record where the record gives one (the volumes dV was made from; a model such as HKF can give another value at Tr, with other Born
+    // functions than those its parameters were fitted with), else the calculated one; a species defined by a reaction takes that of its chain
     const double Tr = reaction.referenceT();
     double sum = 0.0;
     const auto reactants = reaction.reactants();
@@ -633,7 +635,9 @@ auto ThermoEngine::Impl::chainPressure(const Substance& substance, const Reactio
         if (other.aggregateState() == AggregateState::type::GAS || kind.isHydrogen || kind.isElectron)
             continue;
         double Pr = reaction.referenceP();
-        const auto v = cachedSubstance(Tr, Pr, symbol).volume;
+        const auto recorded = other.thermoReferenceProperties().volume;  // J/bar
+        const bool fromRecord = !kind.isReacDC && recorded.sta.first != Reaktoro_::Status::notdefined;
+        const auto v = fromRecord ? recorded : cachedSubstance(Tr, Pr, symbol).volume;
         if (v.sta.first == Reaktoro_::Status::notdefined)
         {
             missing = "V of " + symbol;
