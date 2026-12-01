@@ -259,6 +259,13 @@ auto ThermoEngine::Impl::substanceDerivative(double T, double& P, const Substanc
         d.V /= nu;
         if (noPressure)
             d.V = 0.0;  // see reacDCthermoProperties: no volume, no effect of P
+        if (chain == ChainPressure::RecordVolume)
+        {
+            const double seedV = own && ref.parameter == "V" ? 1.0 : 0.0;  // the volume of the record
+            d.V = seedV;
+            d.G += seedV * (P - Pdata);
+            d.H += seedV * (P - Pdata);
+        }
         if (chain == ChainPressure::ConstantVolume)
         {
             // V0 = (dV - sum nu_i V_i(Tr, Pr)) / nu, and G, H get V0 (P - Pdata)

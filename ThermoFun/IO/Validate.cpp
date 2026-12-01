@@ -411,6 +411,13 @@ void checkPressureInTwoPlaces(Diagnostics& diag, const SubstanceRecord& s, const
             return;
         if (it->second->aggregate_state == AggregateState::Gas)
             continue;
+        const auto& other = *it->second;
+        const bool otherBase = std::any_of(other.methods.begin(), other.methods.end(), [](const auto& a) {
+            const auto* spec = MethodCatalog::instance().find(a.method, OperatesOn::Substance);
+            return spec && spec->contributes_to.base;
+        });
+        if (!other.defining_reaction.empty() && (other.preferred_property_source == PropertySource::Reaction || (!otherBase && other.preferred_property_source != PropertySource::Direct)))
+            return;  // defined by a reaction: the engine takes the volume of its chain, not of its record
         const auto v = it->second->standard_state_properties.find(PropertyName::V);
         if (v == it->second->standard_state_properties.end())
             return;

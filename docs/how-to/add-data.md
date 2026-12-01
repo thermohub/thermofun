@@ -538,8 +538,9 @@ above the critical temperature) and the pressure at which water has the density 
 (420 kg/m3). So the other substances stay in dense water, also above the critical temperature, and G has no jump. A
 `dV` given as 0 is a value (a decision of the data); only a missing `dV` is unknown.
 
-To give a substance from a reaction its own volume, give it a volume method (`ConstantVolume`, `HKF88`) and keep the reaction
-in T only. Its volume is then used at every T and P.
+To give a substance from a reaction its own volume, give it `ConstantVolume` (with V in its standard state properties) and keep
+the reaction without a model in P. Its volume is then used at every T and P. (A base method such as `HKF88` makes the substance
+direct: it is then calculated from its own methods, and the reaction is not used.)
 
 A gas among the other substances of the reaction is in its standard state, the ideal gas at the standard pressure, as log K
 has it: its pressure term and fugacity coefficient do not come into the substance.

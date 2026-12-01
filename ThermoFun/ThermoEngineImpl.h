@@ -408,11 +408,14 @@ struct ThermoEngine::Impl
         Own,             ///< its own pressure method; the reaction has no model in P (a constant dV of the reaction is not used)
         Model,           ///< the reaction has a model in P (log K in P, a volume model), and every other species has a volume
         ConstantVolume,  ///< the reaction gives dV (also 0) and every other species has a volume at the reference state: constant V0
-        None             ///< a link is missing (no dV, or a species without a volume): no effect of P, V = 0
+        None,            ///< a link is missing (no dV, or a species without a volume): no effect of P, V = 0
+        RecordVolume     ///< a link is missing, fallback_to_reference_properties and the record gives V: that V as a constant volume (V0)
     };
     /// The chain of the volume of a substance defined by a reaction. V0: the constant volume (J/bar) for ConstantVolume;
     /// missing: the missing link for None
     auto chainPressure(const Substance& substance, const Reaction& reaction, double& V0, std::string& missing) const -> ChainPressure;
+    /// None, or RecordVolume with the fallback to the record (V0: the volume of the record)
+    auto noVolume(const Substance& substance, double& V0) const -> ChainPressure;
     /// True if the reaction changes with P through a model (log K in P, a volume method other than ReactionConstantVolume, its species)
     auto reactionPressureModel(const Reaction& reaction) const -> bool;
 

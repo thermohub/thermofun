@@ -601,6 +601,18 @@ auto ThermoEngine::Impl::reactionPressureModel(const Reaction& reaction) const -
     return reactionFromReactants(reaction) || model::methodsHavePressureModel(*reaction.record());
 }
 
+auto ThermoEngine::Impl::noVolume(const Substance& substance, double& V0) const -> ChainPressure
+{
+    // with the fallback to the record, the volume of the record is used as a constant volume, so V, G, U and A stay consistent
+    if (preferences.fallback_to_reference_properties)
+        if (const auto v = substance.thermoReferenceProperties().volume; v.sta.first != Reaktoro_::Status::notdefined)
+        {
+            V0 = static_cast<double>(v.val);
+            return ChainPressure::RecordVolume;
+        }
+    return ChainPressure::None;
+}
+
 auto ThermoEngine::Impl::chainPressure(const Substance& substance, const Reaction& reaction, double& V0, std::string& missing) const -> ChainPressure
 {
     // The own pressure method of the record wins over a constant dV of the reaction (a 25 C number, usually made from the own volume), as its
@@ -640,7 +652,7 @@ auto ThermoEngine::Impl::chainPressure(const Substance& substance, const Reactio
             missing = "V of " + symbol;
             if (own && !pressureModel)
                 return ChainPressure::Own;
-            return ChainPressure::None;
+            return noVolume(substance, V0);
         }
         sum += nu * v.val;
     }
@@ -670,7 +682,7 @@ auto ThermoEngine::Impl::chainPressure(const Substance& substance, const Reactio
     if (dV.sta.first == Reaktoro_::Status::notdefined)
     {
         missing = "dV of the reaction " + reaction.symbol();
-        return ChainPressure::None;
+        return noVolume(substance, V0);
     }
     V0 = (static_cast<double>(dV.val) - sum) / nu;
     return ChainPressure::ConstantVolume;
@@ -729,10 +741,15 @@ auto ThermoEngine::Impl::reacDCthermoProperties(double T, double &P, Substance s
     const auto chain = chainPressure(subst, reaction, V0, missing);
     const bool ownTerm = chain == ChainPressure::Own;
     const bool noPressure = chain == ChainPressure::None;
-    const bool constantVolume = chain == ChainPressure::ConstantVolume;
+    const bool constantVolume = chain == ChainPressure::ConstantVolume || chain == ChainPressure::RecordVolume;
     const bool fromData = chain != ChainPressure::Model;
-    if (fromData && P == 0.0 && T < waterCriticalT() && database.containsSubstance(solvent_in_use))
-        cachedSolvent(T, P, solvent_in_use, -1);  // the saturation pressure
+    if (fromData && P == 0.0 && T < waterCriticalT())
+    {
+        if (database.containsSubstance(solvent_in_use))
+            cachedSolvent(T, P, solvent_in_use, -1);  // the saturation pressure of the solvent model
+        else
+            P = saturationPressure(T);
+    }
     double Pdata = dataPressure(T, subst);
     double& Pcalc = fromData ? Pdata : P;  // the calculation writes the saturation pressure to P
 

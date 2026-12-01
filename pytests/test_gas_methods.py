@@ -265,6 +265,25 @@ def test_without_a_volume_of_reaction_there_is_no_effect_of_pressure(tmp_path):
     assert x.internal_energy.val == pytest.approx(x.enthalpy.val)
 
 
+def test_with_the_fallback_a_missing_link_takes_the_volume_of_the_record(tmp_path):
+    """fallback_to_reference_properties: V of the record (5 J/bar) as a constant volume, so V, G, U and A stay consistent."""
+    defined([LOGK], {}, None, tmp_path)
+    e = tf.ThermoEngine(str(tmp_path / "defined.json"))
+    e.preferences.fallback_to_reference_properties = True
+    low, high = (e.thermoPropertiesSubstance(298.15, p, "X") for p in (1e5, 1e8))
+    assert high.volume.val == pytest.approx(5e-5)
+    assert high.gibbs_energy.val - low.gibbs_energy.val == pytest.approx(5.0 * BAR)
+    if high.internal_energy.sta[0] != tf.Status.notdefined and high.enthalpy.sta[0] != tf.Status.notdefined:
+        assert high.internal_energy.val == pytest.approx(high.enthalpy.val - 1e8 * 5e-5)
+
+
+def test_p_0_is_the_saturation_pressure_also_without_water_in_the_database(tmp_path):
+    defined([LOGK], {"drsm_volume": {"values": [3.0]}}, None, tmp_path)
+    e = tf.ThermoEngine(str(tmp_path / "defined.json"))
+    psat = e.saturationPressure(423.15)
+    assert e.thermoPropertiesSubstance(423.15, 0.0, "X").gibbs_energy.val == pytest.approx(e.thermoPropertiesSubstance(423.15, psat, "X").gibbs_energy.val, rel=1e-12)
+
+
 def test_a_constant_volume_from_the_chain_does_not_drift_with_the_other_species(tmp_path):
     """ReactionConstantVolume with dV: V0 at the reference state, the same at every T and P (A has a constant V here too)."""
     defined([LOGK, {"method": {"13": "dr_volume_constant"}}], {"drsm_volume": {"values": [3.0]}}, None, tmp_path)
