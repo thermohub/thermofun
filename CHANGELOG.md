@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-01
+
 ### Added
 
 - **HKF88: the model parameter `Tfmax`** (K, default 628.15 = 355 C). Above 355 C below 1000 bar the difference function f of
