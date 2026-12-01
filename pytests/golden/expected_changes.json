@@ -13659,7 +13659,7 @@
         "H2(aq)",
         "e-"
       ],
-      "reason": "Decision 0031, step 2d (ions: hydrogen_ion): the electron is from the standard hydrogen electrode, G(e-) = 1/2 G(H2, g, T, p\u00b0) - G(H+) at every T, not a function of P (NEA TDB-5 1.7.e); the PSI 2020 e- record (constant Cp 14.418) was 0.55 J/mol off at 100 C, 13 J/mol at 300 C, 216 J/mol at 1000 C. H2(aq) is defined by 2H+ + 2e- = H2(aq): twice the change. Cp is now calculated (was read) and V = 0 assigned. 2026-11-22."
+      "reason": "Decision 0031, step 2d (ions: hydrogen_ion): the electron is from the standard hydrogen electrode, G(e-) = 1/2 G(H2, g, T, p°) - G(H+) at every T, not a function of P (NEA TDB-5 1.7.e); the PSI 2020 e- record (constant Cp 14.418) was 0.55 J/mol off at 100 C, 13 J/mol at 300 C, 216 J/mol at 1000 C. H2(aq) is defined by 2H+ + 2e- = H2(aq): twice the change. Cp is now calculated (was read) and V = 0 assigned. 2026-11-22."
     },
     {
       "database": "pytests--PsiTDB2020-subset-thermofun",
@@ -13669,7 +13669,7 @@
         "H2(aq)",
         "e-"
       ],
-      "reason": "Decision 0031, step 2d (ions: hydrogen_ion): the electron is from the standard hydrogen electrode, G(e-) = 1/2 G(H2, g, T, p\u00b0) - G(H+) at every T, not a function of P (NEA TDB-5 1.7.e); the PSI 2020 e- record (constant Cp 14.418) was 0.55 J/mol off at 100 C, 13 J/mol at 300 C, 216 J/mol at 1000 C. H2(aq) is defined by 2H+ + 2e- = H2(aq): twice the change. Cp is now calculated (was read) and V = 0 assigned. 2026-11-22."
+      "reason": "Decision 0031, step 2d (ions: hydrogen_ion): the electron is from the standard hydrogen electrode, G(e-) = 1/2 G(H2, g, T, p°) - G(H+) at every T, not a function of P (NEA TDB-5 1.7.e); the PSI 2020 e- record (constant Cp 14.418) was 0.55 J/mol off at 100 C, 13 J/mol at 300 C, 216 J/mol at 1000 C. H2(aq) is defined by 2H+ + 2e- = H2(aq): twice the change. Cp is now calculated (was read) and V = 0 assigned. 2026-11-22."
     },
     {
       "database": "cemdata18-thermofun",
@@ -16453,6 +16453,96 @@
         "Fluorite"
       ],
       "reason": "The errors now use the factors of the formula: the error of the volume adds to G, H, U and A with the factor P - Pr (it was added without it, the same at every pressure: ConstantVolume, Murnaghan, Tait, Berman). Only err changes (records outside the golden subset). Test: pytests/test_release_checks.py."
+    },
+    {
+      "database": "cemdata18-thermofun",
+      "variant": "default",
+      "kind": "substances",
+      "records": [
+        "mononitrate"
+      ],
+      "reason": "One Cp segment with lower bound = upper bound: the record is calculated with its coefficients (as GEMS), the baseline raised an error. Test: pytests/test_cp_legacy_intervals.py."
+    },
+    {
+      "database": "cemdata18-thermofun",
+      "variant": "default",
+      "kind": "substances",
+      "records": [
+        "mononitrite"
+      ],
+      "reason": "One Cp segment with lower bound = upper bound: the record is calculated with its coefficients (as GEMS), the baseline raised an error. Test: pytests/test_cp_legacy_intervals.py."
+    },
+    {
+      "database": "cemdata18-thermofun",
+      "variant": "gas",
+      "kind": "substances",
+      "records": [
+        "mononitrate"
+      ],
+      "reason": "One Cp segment with lower bound = upper bound: the record is calculated with its coefficients (as GEMS), the baseline raised an error. Test: pytests/test_cp_legacy_intervals.py."
+    },
+    {
+      "database": "cemdata18-thermofun",
+      "variant": "gas",
+      "kind": "substances",
+      "records": [
+        "mononitrite"
+      ],
+      "reason": "One Cp segment with lower bound = upper bound: the record is calculated with its coefficients (as GEMS), the baseline raised an error. Test: pytests/test_cp_legacy_intervals.py."
+    },
+    {
+      "database": "heracles-thermofun",
+      "variant": "default",
+      "kind": "substances",
+      "records": [
+        "PuO1.5"
+      ],
+      "reason": "Cp segments without phase transition data: calculated with no transition term (as fewer transitions than boundaries already were), the baseline raised an error. Test: pytests/test_cp_legacy_intervals.py."
+    },
+    {
+      "database": "heracles-thermofun",
+      "variant": "default",
+      "kind": "substances",
+      "records": [
+        "UO2.25"
+      ],
+      "reason": "Cp segments without phase transition data: calculated with no transition term (as fewer transitions than boundaries already were), the baseline raised an error. Test: pytests/test_cp_legacy_intervals.py."
+    },
+    {
+      "database": "heracles-thermofun",
+      "variant": "gas",
+      "kind": "substances",
+      "records": [
+        "PuO1.5"
+      ],
+      "reason": "Cp segments without phase transition data: calculated with no transition term (as fewer transitions than boundaries already were), the baseline raised an error. Test: pytests/test_cp_legacy_intervals.py."
+    },
+    {
+      "database": "heracles-thermofun",
+      "variant": "gas",
+      "kind": "substances",
+      "records": [
+        "UO2.25"
+      ],
+      "reason": "Cp segments without phase transition data: calculated with no transition term (as fewer transitions than boundaries already were), the baseline raised an error. Test: pytests/test_cp_legacy_intervals.py."
+    },
+    {
+      "database": "pytests--PsiTDB2020-subset-thermofun",
+      "variant": "default",
+      "kind": "substances",
+      "records": [
+        "Fe(OH)3(mic)"
+      ],
+      "reason": "One Cp segment with lower bound = upper bound: the record is calculated with its coefficients (as GEMS), the baseline raised an error. Test: pytests/test_cp_legacy_intervals.py."
+    },
+    {
+      "database": "pytests--PsiTDB2020-subset-thermofun",
+      "variant": "gas",
+      "kind": "substances",
+      "records": [
+        "Fe(OH)3(mic)"
+      ],
+      "reason": "One Cp segment with lower bound = upper bound: the record is calculated with its coefficients (as GEMS), the baseline raised an error. Test: pytests/test_cp_legacy_intervals.py."
     }
   ]
 }

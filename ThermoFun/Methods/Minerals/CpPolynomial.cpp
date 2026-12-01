@@ -139,10 +139,13 @@ auto cpPolynomial(SubstanceState<Scalar>& state, const SubstanceInputs<Scalar>& 
     // a bound not written is open (-inf, +inf): allowed below the first segment and above the last; the boundaries between two
     // segments are where the integration changes coefficients, so they must be numbers
     const auto n = data.intervals.size();
+    // one segment may have equal bounds (databases write Tr as both for a constant Cp known at Tr only): its coefficients are
+    // used at every T, and every T other than that one is outside the range
+    const auto isEmpty = [n](const std::pair<double, double>& t) { return t.first > t.second || (n > 1 && t.first == t.second); };
     for (size_t i = 0; i < n; ++i)
         if (std::isnan(data.intervals[i].first) || std::isnan(data.intervals[i].second) ||
             (i > 0 && !std::isfinite(data.intervals[i].first)) || (i + 1 < n && !std::isfinite(data.intervals[i].second)) ||
-            data.intervals[i].first >= data.intervals[i].second || (i > 0 && data.intervals[i].first < data.intervals[i - 1].second))
+            isEmpty(data.intervals[i]) || (i > 0 && data.intervals[i].first < data.intervals[i - 1].second))
         {
             errorModelParameters("Cp temperature intervals", what, __LINE__, __FILE__);
             return;
@@ -191,14 +194,8 @@ auto cpPolynomial(SubstanceState<Scalar>& state, const SubstanceInputs<Scalar>& 
         const double Tst4 = Tst3 * TrK;
         const double Tst05 = std::sqrt(TrK);
 
-        if (j && data.transitions.empty())
-        {
-            funError("No phase transition properties present in the record.", "For substance " + data.name + ".", __LINE__, __FILE__);
-            return;
-        }
-
         // the next transition, at the first boundary at or above its T (the rule of GEMS); a record with fewer transitions
-        // than boundaries read past the end of the list before (review of v2, S5); validate warns (V2-MTH-025)
+        // than boundaries, also none, is allowed; validate warns of a transition that is not at a boundary (V2-MTH-025)
         if (j && ft < data.transitions.size() && data.transitions[ft].T <= TrK)
         {
             const std::size_t first = coefficientCount(parameters) + 3 * ft;
