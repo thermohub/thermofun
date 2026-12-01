@@ -15,7 +15,7 @@ A record has one base method and any number of increments. A base method gives a
 
 **Where the properties come from.** A substance can come from its methods or from its defining reaction. A reaction can come from its methods or from its reactants. By default a record uses its own methods. Without them, a substance uses its reaction, and a reaction uses its reactants. `property_source` changes this for all records, and `setPropertySource` changes it for one.
 
-**A pressure method on a substance from a reaction.** If the reaction has no pressure dependence, the reaction and the species are at the pressure of the data, and the method of the substance adds the rest. If the reaction has it, the substance does not get it twice.
+**A pressure method on a substance from a reaction.** If the reaction has no pressure dependence, the reaction and the species are at the pressure of the data, and the method of the substance adds the rest. If the reaction has it, the substance does not get it twice: its own method is not used (V2-MTH-031). If neither has it, V of the reaction and of the substance is not defined (V2-MTH-030 when the reaction gives a `dV` that no method uses). A gas among the other species of the reaction is in its standard state, the ideal gas at the standard pressure, as log K has it.
 
 `engine.route(symbol)` shows the route a record takes, and the route of a result (`result.route`) has what each method contributed: see [Results](results.md).
 

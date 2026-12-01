@@ -527,9 +527,16 @@ The pressure term comes from one place only:
 
 | The reaction | The substance | What happens |
 |---|---|---|
-| Changes with P: a model of log K with P, a volume method with a volume that is not 0, or its reactants | any | The reaction and the other substances at P. The method of the substance adds no second term. |
+| Changes with P: a model of log K with P, a log K table in P, a volume method with a volume that is not 0, or its reactants | no method for the pressure | The reaction and the other substances at P. V of the substance is dG/dP. |
+| Changes with P | has a method for the pressure | The same: the method of the substance is not used, so P does not count twice. `validate` gives V2-MTH-031. |
 | Does not change with P | has a method for the pressure, for example `ConstantVolume`, `IdealGas` or a fluid such as `PengRobinson78` | All at the pressure of the log K data, then that method, so dG/dP = V. This pressure is the largest of the reference pressure, the saturation pressure of water (the critical pressure above the critical temperature) and the pressure at which water has the density `rho_min` of `DataPressure.yaml` (420 kg/m3). So the other substances stay in dense water, also above the critical temperature, and G has no jump. |
-| Does not change with P | no such method | The other substances at P. Log K does not depend on P. |
+| Does not change with P | no such method | The other substances at P. Log K does not depend on P, so V of the substance is not defined. |
+
+To give a substance from a reaction its own volume, give it a volume method (`ConstantVolume`, `HKF88`) and keep the reaction
+in T only. Its volume is then used at every T and P.
+
+A gas among the other substances of the reaction is in its standard state, the ideal gas at the standard pressure, as log K
+has it: its pressure term and fugacity coefficient do not come into the substance.
 
 The catalog says for each method if it depends on T, P or both: `tf.methods.catalog()`, key `depends_on`.
 
@@ -631,7 +638,8 @@ assert abs(t.gibbs_energy.val + 1100) < 1e-6
 | The properties of the substances | No method: the engine calculates the reaction from its substances. |
 
 Add `ReactionConstantVolume` or `ReactionVolumePolynomial` for the effect of pressure. **A reaction without a volume method has no
-pressure correction, also if it gives `dV`.**
+pressure correction, also if it gives `dV`.** Its V is then not defined, and so is V of a substance defined by it; `validate`
+gives V2-MTH-030 for a `dV` that no method uses.
 
 <!-- file: reaction.yaml -->
 ```yaml
