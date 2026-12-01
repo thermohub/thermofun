@@ -10,7 +10,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **HKF88: the model parameter `Tfmax`** (K, default 628.15 = 355 C). Above 355 C below 1000 bar the difference function f of
   the g function fades out to 0 at `Tfmax` with a cosine weight, so g and dg/dT stay continuous. The default stops f at 355 C,
   the rule of SUPCRT92, with the jump of g there. A higher value (for example 673.15) removes the jump; the values between
-  355 C and `Tfmax` are then not those of a published model. A value below 628.15 is rejected. Both implementations.
+  355 C and `Tfmax` are then not those of a published model. A value below 628.15 is rejected, in the preferences and in a record. Both implementations.
 - **`EnginePreferences.method_parameters`**: method id -> {model parameter -> value}, for example `{"HKF88": {"Tfmax": 673.15}}`.
   It replaces that value of the parameter set for every record, also in files of the old format, which cannot name a set.
   `summary()` lists each value under `options`, as `method_parameters.<method>.<parameter>`.
@@ -18,7 +18,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **Log K tables in T and P** (`LogKTable`, legacy `logk_lagrange_interp`). A table with several pressures holds one row of
   log K in T for each pressure (`logK[ip * nT + iT]`, P in Pa); the rows are combined with Lagrange polynomials in P of the
   order of the table, so order 1 is bilinear, as GEMS does. A first row at P = 0 is on the saturation curve of water
-  (at least 1 bar), as in GEMS; below it the first row is used. Outside the pressures of the table it is an error. A substance
+  (at least 1 bar), as in GEMS; below it the first row is used. Outside the pressures of the table it is an error.
+  The volume of the reaction is dG/dP of the table; H, S and Cp follow from dlog K/dT, also where the first row moves with T. A substance
   defined by such a reaction takes its change with P from the table only. Legacy files: `tp_table` now gives its `logK`
   column, and an entry gives `interpolation` and `interpolation_order`; the legacy writer writes them.
 
