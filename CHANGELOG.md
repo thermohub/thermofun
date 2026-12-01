@@ -15,6 +15,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   It replaces that value of the parameter set for every record, also in files of the old format, which cannot name a set.
   `summary()` lists each value under `options`, as `method_parameters.<method>.<parameter>`.
 
+- **Log K tables in T and P** (`LogKTable`, legacy `logk_lagrange_interp`). A table with several pressures holds one row of
+  log K in T for each pressure (`logK[ip * nT + iT]`, P in Pa); the rows are combined with Lagrange polynomials in P of the
+  order of the table, so order 1 is bilinear, as GEMS does. A first row at P = 0 is on the saturation curve of water
+  (at least 1 bar), as in GEMS; below it the first row is used. Outside the pressures of the table it is an error. A substance
+  defined by such a reaction takes its change with P from the table only. Legacy files: `tp_table` now gives its `logK`
+  column, and an entry gives `interpolation` and `interpolation_order`; the legacy writer writes them.
+
 ### Changed
 
 - **Legacy files: the value 7777777 is used as given** (LEG-QRK-013, now Info). GEMS databases give it where no value was
