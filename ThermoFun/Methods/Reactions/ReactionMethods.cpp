@@ -16,6 +16,7 @@
 #include <ThermoFun/Methods/Reactions/LogK_function_of_T.h>
 #include <ThermoFun/Methods/Reactions/RyzhenkoBryzgalyn.h>
 #include <ThermoFun/Methods/Reactions/Volume_function_of_T.h>
+#include <ThermoFun/Methods/Water/Reaktoro/WaterUtils.hpp>
 
 namespace ThermoFun::model {
 
@@ -141,20 +142,59 @@ auto constantVolumeTerms(const Reaktoro_::Pass& pass, ThermoPropertiesReactionAD
     return a;
 }
 
-auto logKTable(const std::vector<double>& x, const std::vector<double>& y, int order, const ReactionInputs& inputs, double T, double P, const ThermoPropertiesReaction& incoming) -> ThermoPropertiesReaction
+auto logKTable(const std::vector<double>& x, const std::vector<double>& p, const std::vector<double>& y, int order, const ReactionInputs& inputs, double T, double P, const ThermoPropertiesReaction& incoming) -> ThermoPropertiesReaction
 {
     if (x.empty() && y.empty())
         return incoming;  // a method without a table does nothing, as in the legacy code
-    if (x.size() < 2 || x.size() != y.size())
-        funError("The table of log K is not usable", "It needs at least two temperatures and one log K for each.", __LINE__, __FILE__);
+    // a table in T and P: one row of log K in T for each pressure
+    const bool inP = p.size() >= 2 && y.size() == x.size() * p.size();
+    if (x.size() < 2 || (!inP && x.size() != y.size()))
+        funError("The table of log K is not usable", "It needs at least two temperatures and one log K for each (for each pressure in a table in T and P).", __LINE__, __FILE__);
     if (T < x.front() || T > x.back())
         funError("Temperature outside the table of log K", "T = " + std::to_string(T) + " K, the table covers " + std::to_string(x.front()) + " to " + std::to_string(x.back()) + " K.", __LINE__, __FILE__);
+    // a first row at P = 0 is on the saturation curve of water, as in GEMS: at its pressure, and at least 1 bar
+    std::vector<double> rows = p;
+    double at = P;
+    if (inP && rows.front() == 0.0)
+    {
+        rows.front() = std::max(1e5, waterSaturatedPressureBuiltin(std::min(T, 647.096)));
+        if (rows.front() >= rows[1])
+            funError("The table of log K is not usable", "Its first row is on the saturation curve, and at T = " + std::to_string(T) + " K that is above the next pressure.", __LINE__, __FILE__);
+        at = std::max(P, rows.front());   // at or below the saturation pressure: the first row
+    }
+    if (inP && (at < rows.front() || at > rows.back()))
+        funError("Pressure outside the table of log K", "P = " + std::to_string(P) + " Pa, the table covers " + std::to_string(rows.front()) + " to " + std::to_string(rows.back()) + " Pa.", __LINE__, __FILE__);
+
+    // the weight of each row at P: Lagrange in P of the order in T (linear for a spline in T), as LagranInterp of GEMS
+    std::vector<double> weight(inP ? p.size() : 1, 1.0);
+    if (inP)
+        for (size_t j = 0; j < p.size(); ++j)
+        {
+            std::vector<double> unit(p.size(), 0.0);
+            unit[j] = 1.0;
+            weight[j] = lagrangePolynomial(rows, unit, real(at), order == 0 ? 1 : order).value.val();
+        }
+    auto interpolate = [&](const real& TK) {
+        if (!inP)
+            return order == 0 ? naturalSpline(x, y, TK) : lagrangePolynomial(x, y, TK, order);
+        InterpolatedValue sum{0.0, 0.0, 0.0};
+        for (size_t j = 0; j < p.size(); ++j)
+            if (weight[j] != 0.0)
+            {
+                const std::vector<double> row(y.begin() + j * x.size(), y.begin() + (j + 1) * x.size());
+                const auto s = order == 0 ? naturalSpline(x, row, TK) : lagrangePolynomial(x, row, TK, order);
+                sum.value += weight[j] * s.value;
+                sum.first += weight[j] * s.first;
+                sum.second += weight[j] * s.second;
+            }
+        return sum;
+    };
 
     const double Rln10 = inputs.R * lg_to_ln;
     const real dVr = Reaktoro_::constant(inputs.reference.reaction_volume);
     auto tpr = twoPass(T, P, [&](const Reaktoro_::Pass& pass) {
         const real TK = pass.T;
-        const auto s = order == 0 ? naturalSpline(x, y, TK) : lagrangePolynomial(x, y, TK, order);
+        const auto s = interpolate(TK);
         ThermoPropertiesReactionAD a;
         a.log_equilibrium_constant = s.value;
         a.ln_equilibrium_constant = s.value * lg_to_ln;
@@ -226,12 +266,12 @@ auto makeConstantReactionProperties(ReactionInputs inputs) -> std::shared_ptr<co
         });
 }
 
-auto makeLogKTable(std::vector<double> temperatures, std::vector<double> logK, int order, ReactionInputs inputs) -> std::shared_ptr<const ReactionMethod>
+auto makeLogKTable(std::vector<double> temperatures, std::vector<double> pressures, std::vector<double> logK, int order, ReactionInputs inputs) -> std::shared_ptr<const ReactionMethod>
 {
     const bool empty = temperatures.empty() && logK.empty();
     return makeReactionMethod("LogKTable", std::move(inputs),
-        [x = std::move(temperatures), y = std::move(logK), order](const ReactionInputs& in, double T, double P, const ThermoPropertiesReaction& incoming, const PropertiesSolvent*) {
-            return logKTable(x, y, order, in, T, P, incoming);
+        [x = std::move(temperatures), p = std::move(pressures), y = std::move(logK), order](const ReactionInputs& in, double T, double P, const ThermoPropertiesReaction& incoming, const PropertiesSolvent*) {
+            return logKTable(x, p, y, order, in, T, P, incoming);
         },
         [empty](const ReactionInputs& in, double T, double P, const ThermoPropertiesReaction& incoming, const PropertiesSolvent*) {
             // the values of the table are not parameters: only the reference volume has a derivative

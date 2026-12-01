@@ -521,7 +521,7 @@ auto reactionMethods() -> std::vector<MethodSpec>
                      "It reads dCp too: without dCp it is van 't Hoff, without dH and dS a constant log K. "
                      "It is LogKPolynomial with three terms: a0 = (dS - dCp (1 + ln Tr)) / (R ln 10), a2 = -(dH - dCp Tr) / (R ln 10), a3 = dCp / (R ln 10).")
                     .alias({"LogKExtrap3T"}).logK().impl({"selected", "gems"}).add(unused(logKCoefficients(false))).add(unused(reactionCpCoefficients(false))));
-    m.push_back(Spec("LogKTable", "Table of log K", "Interpolates a table of log K(T), with Lagrange polynomials or a cubic spline.")
+    m.push_back(Spec("LogKTable", "Table of log K", "Interpolates a table of log K(T), with Lagrange polynomials or a cubic spline, or of log K(T, P): one row in T for each pressure, combined with Lagrange polynomials in P.")
                     .alias({"LogKLagrange"}).logK());
     m.push_back(Spec("MarshallFranck81", "Ion product of water of Marshall and Franck", "Calculates log K = a + b/T + c/T2 + d/T3 + (e + f/T + g/T2) log10(density of water).", "Marshall and Franck (1981)")
                     .alias({"FrantzMarshall", "MarshallFranck78"}).logK().solvent()

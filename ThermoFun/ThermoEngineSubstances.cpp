@@ -507,6 +507,11 @@ auto ThermoEngine::Impl::reactionCarriesPressure(const Reaction& reaction) const
     const auto record = reaction.record();
     if (reactionFromReactants(reaction))
         return true;  // its species do
+    // a table of log K in T and P has the effect of P in it
+    for (const auto& a : record->methods)
+        if (a.method == "LogKTable" && a.table && a.table->pressures.size() >= 2)
+            if (const auto it = a.table->values.find("logK"); it != a.table->values.end() && it->second.size() == a.table->temperatures.size() * a.table->pressures.size())
+                return true;
     const auto volume = record->reaction_properties.find(model::ReactionPropertyName::dV);
     const bool hasVolume = volume != record->reaction_properties.end() && volume->second.value != 0.0;
     for (const auto& a : record->methods)
@@ -543,19 +548,7 @@ auto ThermoEngine::Impl::saturationPressure(double T) const -> double
         cachedSolvent(T, P, solvent_in_use, -1);  // the water model writes its saturation pressure to P
         return P;
     }
-    static const auto curve = [] {
-        const auto& c = model::builtinModelParameters("WaterSaturation")->parameters;
-        WaterSaturationModelParameters s;
-        for (int i = 1; i <= 6; ++i)
-        {
-            s.a.push_back(c.at("sat_a" + std::to_string(i)).value);
-            s.b.push_back(c.at("sat_b" + std::to_string(i)).value);
-            s.c.push_back(c.at("sat_c" + std::to_string(i)).value);
-        }
-        s.Tcr = c.at("Tcr").value; s.Pcr = c.at("Pcr").value; s.Dcr = c.at("Dcr").value; s.M = c.at("M").value;
-        return s;
-    }();
-    return static_cast<double>(waterSaturatedPressureWagnerPruss(real(T), curve));
+    return waterSaturatedPressureBuiltin(T);
 }
 
 auto ThermoEngine::Impl::pressureAtDensity(double T, double rho, double P) const -> double

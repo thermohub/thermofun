@@ -26,6 +26,7 @@
 #include <Methods/Water/Reaktoro/WaterHelmholtzState.hpp>
 
 #include <vector>
+#include <ThermoFun/Model/BuiltinParameterSets.h>
 
 namespace ThermoFun {
 
@@ -133,6 +134,23 @@ auto waterDensityGasEquation(real T, real P, const WagnerPrussModelParameters& c
     const real D = solveWaterDensity(T, P, 1, constants.saturation, [&constants](real t, real d) { return waterHelmholtzStateWagnerPruss(t, d, constants); }, false, ok);
     ok = ok && D.val() > 0 && D.val() <= Dmax;
     return D;
+}
+
+auto waterSaturatedPressureBuiltin(double T) -> double
+{
+    static const auto curve = [] {
+        const auto& c = model::builtinModelParameters("WaterSaturation")->parameters;
+        WaterSaturationModelParameters s;
+        for (int i = 1; i <= 6; ++i)
+        {
+            s.a.push_back(c.at("sat_a" + std::to_string(i)).value);
+            s.b.push_back(c.at("sat_b" + std::to_string(i)).value);
+            s.c.push_back(c.at("sat_c" + std::to_string(i)).value);
+        }
+        s.Tcr = c.at("Tcr").value; s.Pcr = c.at("Pcr").value; s.Dcr = c.at("Dcr").value; s.M = c.at("M").value;
+        return s;
+    }();
+    return static_cast<double>(waterSaturatedPressureWagnerPruss(real(T), curve));
 }
 
 auto waterSaturatedPressureWagnerPruss(real T, const WaterSaturationModelParameters& s) -> real

@@ -2,7 +2,7 @@
 
 Table of log K.
 
-Interpolates a table of log K(T), with Lagrange polynomials or a cubic spline.
+Interpolates a table of log K(T), with Lagrange polynomials or a cubic spline, or of log K(T, P): one row in T for each pressure, combined with Lagrange polynomials in P.
 
 | | |
 |---|---|

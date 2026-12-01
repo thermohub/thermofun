@@ -48,6 +48,9 @@ auto waterDensityGasEquation(real T, real P, const WagnerPrussModelParameters& c
 /// @return The saturated pressure of water (in units of Pa)
 auto waterSaturatedPressureWagnerPruss(real T, const WaterSaturationModelParameters& s) -> real;
 
+/// The saturated pressure of water (Pa) at T (K) from the built-in curve of Wagner and Pruss, for code without a water model
+auto waterSaturatedPressureBuiltin(double T) -> double;
+
 /// Calculate the saturated liquid-density of water using the Wagner and Pruss (1995) equation of state
 /// @param T The temperature of water (in units of K)
 /// @return The saturated liquid-density of water (in units of kg/m3)

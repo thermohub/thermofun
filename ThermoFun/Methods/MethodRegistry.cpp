@@ -184,15 +184,16 @@ MethodRegistry::MethodRegistry()
     logKMethod("LogKConstantCp", LogKForm::ConstantCp);
     reaction_["ConstantReactionProperties"] = [reactionInputs](A a, RR r, double R) { return makeConstantReactionProperties(reactionInputs(a, r, R, {})); };
     reaction_["LogKTable"] = [reactionInputs](A a, RR r, double R) {
-        std::vector<double> x, y;
+        std::vector<double> x, p, y;
         if (a.table)
         {
             x = a.table->temperatures;
+            p = a.table->pressures;
             if (const auto it = a.table->values.find("logK"); it != a.table->values.end())
                 y = it->second;
         }
         const int order = a.interpolation == Interpolation::Lagrange ? a.interpolation_order : 0;
-        return makeLogKTable(std::move(x), std::move(y), order, reactionInputs(a, r, R, {}));
+        return makeLogKTable(std::move(x), std::move(p), std::move(y), order, reactionInputs(a, r, R, {}));
     };
     reaction_["DolejsManning10"] = [reactionInputs](A a, RR r, double R) { return makeDolejsManning10(reactionInputs(a, r, R, {{"a", 1e-3}, {"b", 1}, {"c", 1}, {"d", 1}, {"e", 1}})); };
     reaction_["MarshallFranck81"] = [reactionInputs](A a, RR r, double R) { return makeMarshallFranck81(reactionInputs(a, r, R, {{"a", 1}, {"b", 1}, {"c", 1}, {"d", 1}, {"e", 1}, {"f", 1}, {"g", 1}})); };

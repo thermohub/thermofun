@@ -243,8 +243,9 @@ def test_what_the_legacy_format_cannot_hold_is_named():
     db = tf.Database(document(substances={"A": record}, reactions={"R": {"equation": "A = B", "methods": [{"method": "LogKTable", "table": {"temperatures": [273.15, 298.15, 373.15, 473.15], "logK": [1.0, 1.1, 1.2, 1.3]}}]}}))
     messages = " ".join(d.message for d in db.legacyWriteProblems().all())
     assert all(d.code == "LEG-WRT-001" for d in db.legacyWriteProblems().all())
-    for word in ("ConstantProperties", "covariance", "table"):
+    for word in ("ConstantProperties", "covariance"):
         assert word in messages
+    assert "LogKTable" not in messages   # a log K table is written (tp_table), as GEM-Selektor writes it
 
 
 def test_save_in_the_legacy_format(tmp_path):

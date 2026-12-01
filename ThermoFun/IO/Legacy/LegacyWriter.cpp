@@ -174,6 +174,29 @@ auto sourcesOf(const std::vector<std::string>& sources) -> std::vector<std::stri
 
 } // namespace
 
+// The table of a method and its interpolation, as GEM-Selektor writes them (tp_table; log K tables of reactions too)
+static void addTable(json& entry, const MethodApplication& app)
+{
+    if (app.table)
+    {
+        json table = json::object();
+        table["temperatures"] = app.table->temperatures;
+        table["pressures"] = app.table->pressures;
+        static const std::pair<const char*, const char*> names[] = {{"G", "gibbs_energy"}, {"H", "enthalpy"}, {"V", "volume"}, {"Cp", "heat_capacity_cp"}, {"logK", "logK"}};
+        for (const auto& n : names)
+            if (const auto it = app.table->values.find(n.first); it != app.table->values.end())
+                table[n.second] = it->second;
+        if (app.table->reference_pressure) table["reference_pressure"] = *app.table->reference_pressure;
+        entry[legacy::TpTable] = table;
+    }
+    if (app.interpolation)
+    {
+        entry["interpolation"] = toString(*app.interpolation);
+        if (*app.interpolation == Interpolation::Lagrange)
+            entry["interpolation_order"] = app.interpolation_order;
+    }
+}
+
 auto writeLegacySubstance(const SubstanceRecord& r, const LegacyWriteOptions& options, Diagnostics* diagnostics) -> std::string
 {
     if (options.use_original_text && r.file.format == DataFormat::Legacy && !r.file.text.empty())
@@ -244,18 +267,7 @@ auto writeLegacySubstance(const SubstanceRecord& r, const LegacyWriteOptions& op
         }
         json entry = methodEntry(*method);
         addArrays(entry, *method, *spec, app.parameters);
-        if (app.table)
-        {
-            json table = json::object();
-            table["temperatures"] = app.table->temperatures;
-            table["pressures"] = app.table->pressures;
-            static const std::pair<const char*, const char*> names[] = {{"G", "gibbs_energy"}, {"H", "enthalpy"}, {"V", "volume"}, {"Cp", "heat_capacity_cp"}};
-            for (const auto& n : names)
-                if (const auto it = app.table->values.find(n.first); it != app.table->values.end())
-                    table[n.second] = it->second;
-            if (app.table->reference_pressure) table["reference_pressure"] = *app.table->reference_pressure;
-            entry[legacy::TpTable] = table;
-        }
+        addTable(entry, app);
         if (hasLimits(app.applicability)) entry[legacy::LimitsTP] = limitsJson(app.applicability);
         methods.push_back(entry);
     }
@@ -314,10 +326,9 @@ auto writeLegacyReaction(const ReactionRecord& r, const LegacyWriteOptions& opti
             warn(diagnostics, r.symbol, "The method " + app.method + " has no legacy name.");
             continue;
         }
-        if (app.table)
-            warn(diagnostics, r.symbol, "The table of the method " + app.method + " is not written: the legacy format has no table of log K.");
         json entry = methodEntry(*method);
         addArrays(entry, *method, *spec, app.parameters);
+        addTable(entry, app);
         if (hasLimits(app.applicability)) entry[legacy::LimitsTP] = limitsJson(app.applicability);
         methods.push_back(entry);
         // the coefficients of log K beside a method with parameters of its own: an entry of their method, as in the file they came from
