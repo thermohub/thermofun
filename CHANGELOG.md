@@ -32,6 +32,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **Legacy files: a record that is not a gas does not get the ideal gas volume** (LEG-QRK-014). GEMS exports write `mv_pvnrt`
   into records of surface species and other non-gases. 2.0.0 gave them V = RT/P (0.0248 m3/mol at 25 C, 1 bar), and a
   substance defined by a reaction with them took it over. GEMS and ThermoFun 0.x use the method only for a gas.
+- **A volume of reaction that no pressure method uses is not defined** (V2-MTH-030). A reaction with log K (or constant
+  properties) and dV, but no method in P, gave V = dV of the record while its G did not change with P; a substance
+  defined by it got V = (dV - sum of the others) / nu, which was not dG/dP either (Al(OH)4- of PCCEM26: -0.9 cm3/mol,
+  dG/dP 27 cm3/mol; HKF 46 cm3/mol). V of the reaction and of the substance is now not defined, U and A lose the P dV term,
+  and a warning names the reaction. G, H, S and Cp do not change. A volume is used when the reaction has
+  `ReactionConstantVolume` or `ReactionVolumePolynomial`, or the substance its own volume method (`ConstantVolume`, HKF88).
+  Golden data: reaction_volume of 11 reactions of aq17, 2 of each test database, 3 synthetic records.
 
 ### Fixed
 

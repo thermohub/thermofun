@@ -46,6 +46,12 @@ auto bindReaction(std::shared_ptr<const ReactionRecord> record, const std::map<s
     return bound;
 }
 
+auto volumeUnused(const BoundReaction& bound, const ThermoPropertiesReaction& tpr) -> bool
+{
+    const auto& V = tpr.reaction_volume;
+    return !bound.volume && V.sta.first != Reaktoro_::Status::notdefined && V.val != 0.0 && tpr.reaction_gibbs_energy.ddp == 0.0;
+}
+
 auto executeReaction(const BoundReaction& bound, double T, double P, const PropertiesSolvent* solvent) -> ThermoPropertiesReaction
 {
     auto tpr = bound.base->calculate(T, P, ThermoPropertiesReaction{}, solvent);
@@ -59,7 +65,20 @@ auto reactionParameterDerivative(const BoundReaction& bound, const std::string& 
     auto seedOf = [&](const ReactionMethod& m) { return method.empty() || method == m.spec().id ? parameter : std::string(); };
     auto derivative = bound.base->parameterDerivative(seedOf(*bound.base), T, P, ThermoPropertiesReaction{}, solvent);
     if (!bound.volume)
+    {
+        const auto values = bound.base->calculate(T, P, ThermoPropertiesReaction{}, solvent);
+        if (volumeUnused(bound, values))
+        {
+            // as the values: V is not defined, and U = H - P V, A = U - T S (when calculated) lose the term of the volume
+            const double Pbar = P / 1e5;
+            if (values.reaction_internal_energy.sta.first != Reaktoro_::Status::notdefined)
+                derivative.reaction_internal_energy.val += Pbar * derivative.reaction_volume.val;
+            if (values.reaction_helmholtz_energy.sta.first != Reaktoro_::Status::notdefined)
+                derivative.reaction_helmholtz_energy.val += Pbar * derivative.reaction_volume.val;
+            derivative.reaction_volume.val = 0.0;
+        }
         return derivative;
+    }
     // the volume method works on the values of the base method, with their derivatives in ddt
     auto incoming = bound.base->calculate(T, P, ThermoPropertiesReaction{}, solvent);
     auto carry = [](Reaktoro_::ThermoProperty& to, const Reaktoro_::ThermoProperty& d) { to.ddt = d.val; to.ddp = 0.0; };

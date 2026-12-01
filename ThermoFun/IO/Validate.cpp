@@ -353,6 +353,26 @@ void checkLogKInputs(Diagnostics& diag, const ReactionRecord& r, const std::stri
     }
 }
 
+/// A volume of reaction that no method uses: the methods give a G that does not change with P (the engine leaves V not defined)
+void checkUnusedVolume(Diagnostics& diag, const ReactionRecord& r, const std::string& path)
+{
+    const auto dV = r.reaction_properties.find(ReactionPropertyName::dV);
+    if (dV == r.reaction_properties.end() || dV->second.value == 0.0 || r.methods.empty())
+        return;
+    for (const auto& m : r.methods)
+    {
+        const auto* spec = MethodCatalog::instance().find(m.method, OperatesOn::Reaction);
+        if (!spec || (spec->depends_on != Dependence::None && spec->depends_on != Dependence::T))
+            return;  // a method in P, or one ThermoFun does not know
+        if (m.table && m.table->pressures.size() > 1)
+            return;  // a table in P gives the volume
+    }
+    char value[32];
+    std::snprintf(value, sizeof value, "%.6g", dV->second.value);
+    report(diag, "V2-MTH-030", r.symbol, path + "/reaction_properties/dV",
+           std::string("dV = ") + value + " is given, but no method of the reaction depends on P: it is not used, and V of the reaction is not defined.");
+}
+
 } // namespace
 
 auto validateRecords(const V2Records& records, const FormulaParser& parseFormula) -> Diagnostics
@@ -430,6 +450,7 @@ auto validateRecords(const V2Records& records, const FormulaParser& parseFormula
         if (const auto problem = reactionBaseMethodProblem(r); !problem.empty())
             report(diag, "V2-MTH-012", r.symbol, path + "/methods", problem);
         checkLogKInputs(diag, r, path);
+        checkUnusedVolume(diag, r, path);
         checkCovariances(diag, r, r.reaction_properties, "reaction_properties", path);
         std::map<std::string, double> balance;
         bool complete = !r.stoichiometry.empty();

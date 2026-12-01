@@ -38,6 +38,38 @@ auto ThermoEngine::Impl::thermoPropertiesReaction(double T, double &P, std::stri
     return thermoPropertiesReaction(T, P, database.getReaction(symbol));
 }
 
+namespace {
+
+/// A volume of reaction that no pressure method uses: the base method gives a G that does not change with P, and copies the
+/// volume of the record. V = dG/dP would be 0, and a species from this reaction would get a V that its G does not have. The
+/// volume is not defined; U and A lose the P V term made with it. A pressure method (ReactionConstantVolume, ...) uses it.
+auto dropUnusedVolume(ThermoPropertiesReaction& tpr, const std::string& symbol, double P) -> void
+{
+    auto& V = tpr.reaction_volume;
+    const double Pbar = P / bar_to_Pa;  // V in J/bar here; ddp per Pa
+    for (auto* x : {&tpr.reaction_internal_energy, &tpr.reaction_helmholtz_energy})
+    {
+        if (x->sta.first == Reaktoro_::Status::notdefined)
+            continue;  // not calculated (a log K form without dH)
+        x->val += Pbar * V.val;
+        x->ddt += Pbar * V.ddt;
+        x->ddp += V.val / bar_to_Pa;
+    }
+    const std::string text = "V of the reaction (" + std::to_string(V.val) + " J/bar in the record): no pressure method uses it, and G does not change with P";
+    V = Reaktoro_::ThermoProperty();
+    addNote(tpr.info.notes, Note{Note::Kind::Undefined, Note::Severity::Hard, "", text, {}, {"V"}});
+    V.info.notes = {tpr.info.notes.back()};
+    V.sta.second = render(V.info.notes, "V");
+    static std::mutex warned_mutex;
+    static std::set<std::string> warned;
+    std::lock_guard<std::mutex> lock(warned_mutex);
+    if (warned.insert(symbol).second)
+        thfun_logger->warn("Reaction {}: the record gives a volume of reaction, but no pressure method uses it; V is not defined "
+                           "(add ReactionConstantVolume to the reaction, or give the volume on the substance, V2-MTH-030)", symbol);
+}
+
+} // namespace
+
 /// A record with a logK(T) function and a method of T correction that does not use it: the function and the reference values
 /// should give the same logK at the reference temperature. One warning for each reaction.
 auto ThermoEngine::Impl::warnIfLogKFunctionDisagrees(const Reaction &reaction) const -> void
@@ -133,6 +165,8 @@ auto ThermoEngine::Impl::thermoPropertiesReaction(double T, double &P, const Rea
             route->methods.push_back(std::move(m));
         };
         auto tpr = bound->base->calculate(T, P, ThermoPropertiesReaction{}, solvent ? &*solvent : nullptr);
+        if (model::volumeUnused(*bound, tpr))
+            dropUnusedVolume(tpr, reaction.symbol(), P);
         methodOf(*bound->base, routeValues(tpr));
         if (bound->volume)
         {
