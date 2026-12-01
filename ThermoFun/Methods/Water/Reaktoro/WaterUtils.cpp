@@ -136,7 +136,9 @@ auto waterDensityGasEquation(real T, real P, const WagnerPrussModelParameters& c
     return D;
 }
 
-auto waterSaturatedPressureBuiltin(double T) -> double
+namespace {
+
+auto builtinSaturationCurve() -> const WaterSaturationModelParameters&
 {
     static const auto curve = [] {
         const auto& c = model::builtinModelParameters("WaterSaturation")->parameters;
@@ -150,7 +152,35 @@ auto waterSaturatedPressureBuiltin(double T) -> double
         s.Tcr = c.at("Tcr").value; s.Pcr = c.at("Pcr").value; s.Dcr = c.at("Dcr").value; s.M = c.at("M").value;
         return s;
     }();
-    return static_cast<double>(waterSaturatedPressureWagnerPruss(real(T), curve));
+    return curve;
+}
+
+// The equation of the saturation curve of Wagner and Pruss for any number type
+template <class N>
+auto saturationPressureOf(const N& T, const WaterSaturationModelParameters& s) -> N
+{
+    const N t = 1 - T / s.Tcr;
+    const N t15 = pow(t, 1.5);
+    const N t30 = t15 * t15;
+    const N t35 = t15 * t * t;
+    const N t40 = t30 * t;
+    const N t75 = t35 * t40;
+    return s.Pcr * exp(s.Tcr / T * (s.a[0] * t + s.a[1] * t15 + s.a[2] * t30 + s.a[3] * t35 + s.a[4] * t40 + s.a[5] * t75));
+}
+
+} // namespace
+
+auto waterSaturatedPressureBuiltin(double T) -> double
+{
+    return static_cast<double>(waterSaturatedPressureWagnerPruss(real(T), builtinSaturationCurve()));
+}
+
+auto waterSaturatedPressureBuiltinDerivatives(double T) -> std::array<double, 4>
+{
+    autodiff::Real<3, double> t(T);
+    t[1] = 1.0;
+    const auto P = saturationPressureOf(t, builtinSaturationCurve());
+    return {P[0], P[1], P[2], P[3]};
 }
 
 auto waterSaturatedPressureWagnerPruss(real T, const WaterSaturationModelParameters& s) -> real

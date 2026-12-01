@@ -173,3 +173,14 @@ def test_the_summary_names_the_method_parameters():
     e = faded("gems", 673.15)
     assert e.summary().options["method_parameters.HKF88.Tfmax"] == "673.15"
     assert "method_parameters.HKF88.Tfmax = 673.15" in e.summary().text()
+
+
+def test_a_record_tfmax_below_355_c_is_an_error():
+    water = {"formula": "H2O@", "class": "water_solvent", "aggregate_state": "aqueous", "standard_state_properties": {"G": -237181.0},
+             "methods": [{"method": "WaterHGK84", "implementation": "reaktoro"}, {"method": "JohnsonNorton91", "implementation": "reaktoro"}]}
+    na = {"formula": "Na+", "charge": 1, "class": "aqueous_solute", "aggregate_state": "aqueous", "standard_state_properties": {"G": -261881.0, "S": 58.4},
+          "methods": [{"method": "HKF88", "implementation": "reaktoro", "units": {"energy": "cal", "pressure": "bar"},
+                       "parameters": {"a1": 0.1839, "a2": -228.5, "a3": 3.256, "a4": -27260, "c1": 18.18, "c2": -29810, "omega": 33060, "Tfmax": 600.0}}]}
+    e = tf.ThermoEngine(tf.Database({"thermohub": "2.0", "substances": {"H2O@": water, "Na+": na}}))
+    with pytest.raises(Exception, match="Tfmax"):
+        e.thermoPropertiesSubstance(400.0, 1e7, "Na+")

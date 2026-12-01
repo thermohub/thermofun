@@ -108,3 +108,34 @@ def test_a_first_row_at_p_0_is_on_the_saturation_curve(tmp_path):
     mid = (psat + 1e8) / 2
     assert logk(e, 450.0, mid) == pytest.approx((3.0 + 1.5) / 2, abs=1e-9)
     assert logk(e, 350.0, 1e5) == pytest.approx(1.5, abs=1e-12)     # below 100 C: the first row is at 1 bar
+
+
+R_LN10 = 8.31451 * 2.302585093
+
+
+def numeric(f, x, h):
+    return (f(x + h) - f(x - h)) / (2 * h)
+
+
+@pytest.mark.parametrize("first", [1e5, 0.0])
+def test_the_derivatives_follow_the_table(tmp_path, first):
+    # also with a first row on the saturation curve, whose pressure moves with T
+    e = engine(tmp_path, reaction({"temperatures": T, "pressures": [first, 1e8], "logK": ROWS[0] + ROWS[1]}))
+    t, p = 450.0, 5e7
+    r = e.thermoPropertiesReaction(t, p, "AB")
+    K = lambda T_, P_: e.thermoPropertiesReaction(T_, P_, "AB")
+    dKdP = numeric(lambda x: K(t, x).log_equilibrium_constant.val, p, 1e3)
+    dKdT = numeric(lambda x: K(x, p).log_equilibrium_constant.val, t, 1e-3)
+    assert r.log_equilibrium_constant.ddp == pytest.approx(dKdP, rel=1e-6)
+    assert r.log_equilibrium_constant.ddt == pytest.approx(dKdT, rel=1e-6)
+    assert r.reaction_volume.val == pytest.approx(numeric(lambda x: K(t, x).reaction_gibbs_energy.val, p, 1e3), rel=1e-6)
+    assert r.reaction_gibbs_energy.ddp == pytest.approx(r.reaction_volume.val, rel=1e-9)
+    assert r.reaction_enthalpy.val == pytest.approx(R_LN10 * t * t * dKdT, rel=1e-6)
+    assert r.reaction_enthalpy.ddt == pytest.approx(r.reaction_heat_capacity_cp.val, rel=1e-6)
+    assert r.reaction_gibbs_energy.ddt == pytest.approx(-r.reaction_entropy.val, rel=1e-9)
+
+
+def test_two_pressures_with_one_row_is_an_error(tmp_path):
+    e = engine(tmp_path, reaction({"temperatures": T, "pressures": P, "logK": ROWS[0]}))
+    with pytest.raises(Exception, match="not usable"):
+        logk(e, 400.0, 1e5)
