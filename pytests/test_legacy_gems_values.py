@@ -7,6 +7,8 @@
 
 import json
 
+import pytest
+
 import thermofun as tf
 
 
@@ -38,3 +40,34 @@ def test_7777777_is_used_as_given(tmp_path):
     r = engine(tmp_path).thermoPropertiesSubstance(298.15, 1e5, "Nodata")
     assert r.gibbs_energy.val == 7777777.0
     assert r.enthalpy.val == 7777777.0
+
+
+# - in a reaction, the empty marker of GEMS (the smallest float or double) is a missing value, not 0 (LEG-QRK-015): a record
+#   with only log K then has a constant log K, also with the implementation gems, where a given dH and dS win (CaSiO2(OH)2(aq)
+#   of cemd26, Am(OH)3(cr) of TestTHERE)
+GEMS_LOGK = ["LogKPolynomial", "LogKNordstromMunoz88", "LogKConstant", "LogKZeroEntropy", "LogKVantHoff", "LogKConstantCp"]
+
+
+def logk_only(tmp_path, dH, dS):
+    reaction = {"symbol": "AB", "Tst": 298.15, "Pst": 100000, "TPMethods": [{"method": {"7": "logk_3_term_extrap"}}],
+                "logKr": {"values": [4.0]}, "drsm_gibbs_energy": {"values": [-22832.168124], "units": ["J/mol"]},
+                "drsm_enthalpy": {"values": [dH], "units": ["J/mol"]}, "drsm_entropy": {"values": [dS], "units": ["J/(mol*K)"]},
+                "drsm_heat_capacity_p": {"values": [1.1754943508222875e-38], "units": ["J/(mol*K)"]},
+                "reactants": [{"coefficient": -1, "symbol": "A"}, {"coefficient": 1, "symbol": "AB"}]}
+    path = tmp_path / "logk.json"
+    path.write_text(json.dumps({"elements": [], "substances": [], "reactions": [reaction]}))
+    e = tf.ThermoEngine(tf.Database(str(path)))
+    e.preferences.method_implementation = {m: "gems" for m in GEMS_LOGK}
+    return e
+
+
+def test_the_empty_markers_of_a_reaction_are_missing_values(tmp_path):
+    e = logk_only(tmp_path, 2.2250738585072014e-308, 1.1754943508222875e-38)
+    for T in (298.15, 323.15, 473.15):
+        assert e.thermoPropertiesReaction(T, 1e5, "AB").log_equilibrium_constant.val == pytest.approx(4.0, abs=1e-9)
+
+
+def test_a_tiny_value_that_is_not_the_marker_is_a_value(tmp_path):
+    # the same record with dH and dS given as (near) 0: with gems, the given values win, so dG = dH - T dS = 0 and log K = 0 at 50 C
+    e = logk_only(tmp_path, 1e-20, 1e-20)
+    assert abs(e.thermoPropertiesReaction(323.15, 1e5, "AB").log_equilibrium_constant.val) < 1e-6

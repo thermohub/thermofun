@@ -336,7 +336,16 @@ auto readLegacyReaction(const std::string& text, const LegacyReadOptions& option
                              Slot{legacy::DrsmHeatCapacityP, ReactionPropertyName::dCp, "J/(mol*K)", "J/(mol.K)"},
                              Slot{legacy::DrsmVolume, ReactionPropertyName::dV, "J/bar", "m3"}})
         if (auto q = readQuantity(j, slot.key, slot.unit, slot.si, c))
+        {
+            // GEMS writes an empty value of a reaction as the smallest float or double (1.18e-38, 2.2e-308): missing, not 0, so that
+            // the method of log K completes it at Tr from the values given (log K only: constant log K). An exact 0 is a value.
+            if (q->value != 0.0 && std::fabs(q->value) < emptyMarker)
+            {
+                legacy::reportQuirk(c.diagnostics, "LEG-QRK-015", where(c, slot.key), "the value is the empty marker of GEMS: the property is missing");
+                continue;
+            }
             r.reaction_properties[slot.property] = *q;
+        }
 
     readReactionMethods(j, r, c);
     r.data_sources = readSources(j);

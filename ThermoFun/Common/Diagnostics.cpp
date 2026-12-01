@@ -280,6 +280,8 @@ auto diagnosticCatalog() -> const std::vector<DiagnosticInfo>&
          "Give m_expansivity in 1/K with the label kbar, as the data do, or convert the file to v2."},
         {"LEG-QRK-013", S::Info, "A property has the value 7777777, the value GEMS databases give where no measured value exists. It is used as given.",
          "No action is needed: the value is a decision of the database (slop98: G and H of 40 minerals, for example almandine and pyrope, so that they do not form)."},
+        {"LEG-QRK-015", S::Info, "A reaction gives the empty marker of GEMS (the smallest float or double, 1.18e-38 or 2.2e-308) as a value. It is read as missing, so the method completes it at the reference temperature (log K only: constant log K).",
+         "Give the value, or leave the key out."},
         {"LEG-QRK-014", S::Info, "A record that is not a gas names the ideal gas volume (mv_pvnrt). The method is not used, as in GEMS and ThermoFun 0.x.",
          "Remove mv_pvnrt from the record, or convert the file to v2. GEMS exports write it for surface species and other non-gases."},
         {"LEG-MTH-003", S::Warning, "The legacy method asks for a GEMS implementation that does not exist. The Reaktoro implementation of the same model is used.",
