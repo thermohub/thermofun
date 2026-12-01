@@ -147,13 +147,18 @@ def test_pressures_that_do_not_increase_are_an_error(tmp_path):
         logk(e, 400.0, 1e5)
 
 
-@pytest.mark.parametrize("pressures, sensitive", [(P, False), (None, True)], ids=["in T and P", "in T only"])
-def test_the_reference_volume_counts_only_for_a_table_in_t(tmp_path, pressures, sensitive):
-    # a table in P gives the volume itself; a table in T only keeps the volume of the record
-    table = {"temperatures": T, "logK": ROWS[0] + ROWS[1] if pressures else ROWS[0]}
-    if pressures:
+@pytest.mark.parametrize("pressures, sensitive", [(P, False), (None, False), ("volume method", True)],
+                         ids=["in T and P", "in T only", "in T only with ReactionConstantVolume"])
+def test_the_reference_volume_counts_only_with_a_method_in_p(tmp_path, pressures, sensitive):
+    # a table in P gives the volume itself; a table in T only does not change with P, so the volume of the record is not
+    # used (V not defined, V2-MTH-030) unless a pressure method takes it
+    in_p = isinstance(pressures, list)
+    table = {"temperatures": T, "logK": ROWS[0] + ROWS[1] if in_p else ROWS[0]}
+    if in_p:
         table["pressures"] = pressures
     record = dict(reaction(table), drsm_volume={"values": [2.0]})
+    if pressures == "volume method":
+        record["TPMethods"] = record["TPMethods"] + [{"method": {"13": "dr_volume_constant"}}]
     e = engine(tmp_path, record)
     d = e.parameterSensitivities(400.0, 5e7, "AB", [("AB", "", "dV")], kind="reaction")["dV"]["AB/dV"]
     assert (d != 0.0) == sensitive
