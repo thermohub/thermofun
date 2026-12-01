@@ -154,9 +154,10 @@ def test_method_parameters_must_name_a_model_parameter():
 def test_tfmax_below_355_c_is_rejected():
     e = engine("gems")
     p = e.preferences
-    p.method_parameters = {"HKF88": {"Tfmax": 600.0}}
-    with pytest.raises(Exception):
-        e.preferences = p
+    for bad in (600.0, float("nan")):
+        p.method_parameters = {"HKF88": {"Tfmax": bad}}
+        with pytest.raises(Exception):
+            e.preferences = p
     faded("gems", 628.15)   # the default itself is allowed
 
 

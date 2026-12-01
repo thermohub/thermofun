@@ -254,7 +254,7 @@ MethodRegistry::MethodRegistry()
     auto hkfSpecies = [](R r) { return HKFSpecies{r.symbol, static_cast<double>(r.charge.value_or(0)), isHydrogenIon(r), r.applicability}; };
     auto hkfModelParameters = [](A a) {
         const auto c = modelParametersOf(a);
-        if (c[19] < 628.15)   // the fade of f starts at 355 C
+        if (!(c[19] >= 628.15))   // also NaN; the fade of f starts at 355 C
             funError("HKF88 Tfmax is " + std::to_string(c[19]) + " K", "It must be 628.15 (355 C) or more.", __LINE__, __FILE__);
         return HKFModelParameters{c[0], c[1], c[2], c[3], c[4], c[5], c[6], c[7], c[8], c[9], c[10], c[11], c[12], c[13], c[14], c[15], c[16], c[17], c[18], c[19]};
     };

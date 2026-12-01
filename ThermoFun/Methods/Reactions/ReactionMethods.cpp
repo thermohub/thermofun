@@ -151,6 +151,9 @@ auto logKTable(const std::vector<double>& x, const std::vector<double>& p, const
     const bool inP = p.size() >= 2;
     if (x.size() < 2 || y.size() != x.size() * (inP ? p.size() : 1))
         funError("The table of log K is not usable", "It needs at least two temperatures and one log K for each, for each of its pressures.", __LINE__, __FILE__);
+    for (size_t j = 1; inP && j < p.size(); ++j)
+        if (!(p[j] > p[j - 1]))
+            funError("The table of log K is not usable", "Its pressures must increase from row to row.", __LINE__, __FILE__);
     if (T < x.front() || T > x.back())
         funError("Temperature outside the table of log K", "T = " + std::to_string(T) + " K, the table covers " + std::to_string(x.front()) + " to " + std::to_string(x.back()) + " K.", __LINE__, __FILE__);
     auto rowAt = [&](size_t j, const real& TK) {
@@ -263,7 +266,7 @@ auto logKTable(const std::vector<double>& x, const std::vector<double>& p, const
                     }
                 }
                 if (belowFirst)
-                    w = i == 0 ? 1.0 : 0.0;   // the first row; the derivative in P is that of the interval above it
+                    w = i == 0 ? 1.0 : 0.0;   // the first row; the volume is the slope above it, that of the state at the saturation pressure
                 const real wT = w0 * x0T, wTT = w00 * x0T * x0T + w0 * x0TT;
                 const auto s = rowAt(window[i], TK);
                 L += w * s.value;
@@ -350,16 +353,18 @@ auto makeConstantReactionProperties(ReactionInputs inputs) -> std::shared_ptr<co
 auto makeLogKTable(std::vector<double> temperatures, std::vector<double> pressures, std::vector<double> logK, int order, ReactionInputs inputs) -> std::shared_ptr<const ReactionMethod>
 {
     const bool empty = temperatures.empty() && logK.empty();
+    const bool inP = pressures.size() >= 2;
     return makeReactionMethod("LogKTable", std::move(inputs),
         [x = std::move(temperatures), p = std::move(pressures), y = std::move(logK), order](const ReactionInputs& in, double T, double P, const ThermoPropertiesReaction& incoming, const PropertiesSolvent*) {
             return logKTable(x, p, y, order, in, T, P, incoming);
         },
-        [empty](const ReactionInputs& in, double T, double P, const ThermoPropertiesReaction& incoming, const PropertiesSolvent*) {
-            // the values of the table are not parameters: only the reference volume has a derivative
+        [empty, inP](const ReactionInputs& in, double T, double P, const ThermoPropertiesReaction& incoming, const PropertiesSolvent*) {
+            // the values of the table are not parameters: only the reference volume has a derivative, and not with a table in P
             if (empty)
                 return lift(passOfIncoming(T, P), incoming);
             ThermoPropertiesReactionAD a;
-            a.reaction_volume = seeded(in.reference.reaction_volume, in.seed.dV);
+            if (!inP)
+                a.reaction_volume = seeded(in.reference.reaction_volume, in.seed.dV);
             return a;
         });
 }

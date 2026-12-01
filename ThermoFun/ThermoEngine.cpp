@@ -75,7 +75,7 @@ void checkPreferences(const EnginePreferences& p)
             if (!std::isfinite(value))
                 throw std::invalid_argument("method_parameters: the value of " + spec->id + " " + name + " is not a number.");
             // the fade of f starts at 355 C: a lower end would act as 355 C without a word
-            if (spec->id == "HKF88" && name == "Tfmax" && value < 628.15)
+            if (spec->id == "HKF88" && name == "Tfmax" && !(value >= 628.15))
                 throw std::invalid_argument("method_parameters: HKF88 Tfmax is " + std::to_string(value) + " K: it must be 628.15 (355 C) or more.");
         }
     }

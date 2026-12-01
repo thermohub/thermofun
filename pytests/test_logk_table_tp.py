@@ -139,3 +139,21 @@ def test_two_pressures_with_one_row_is_an_error(tmp_path):
     e = engine(tmp_path, reaction({"temperatures": T, "pressures": P, "logK": ROWS[0]}))
     with pytest.raises(Exception, match="not usable"):
         logk(e, 400.0, 1e5)
+
+
+def test_pressures_that_do_not_increase_are_an_error(tmp_path):
+    e = engine(tmp_path, reaction({"temperatures": T, "pressures": [1e5, 1e5], "logK": ROWS[0] + ROWS[1]}))
+    with pytest.raises(Exception, match="must increase"):
+        logk(e, 400.0, 1e5)
+
+
+@pytest.mark.parametrize("pressures, sensitive", [(P, False), (None, True)], ids=["in T and P", "in T only"])
+def test_the_reference_volume_counts_only_for_a_table_in_t(tmp_path, pressures, sensitive):
+    # a table in P gives the volume itself; a table in T only keeps the volume of the record
+    table = {"temperatures": T, "logK": ROWS[0] + ROWS[1] if pressures else ROWS[0]}
+    if pressures:
+        table["pressures"] = pressures
+    record = dict(reaction(table), drsm_volume={"values": [2.0]})
+    e = engine(tmp_path, record)
+    d = e.parameterSensitivities(400.0, 5e7, "AB", [("AB", "", "dV")], kind="reaction")["dV"]["AB/dV"]
+    assert (d != 0.0) == sensitive
