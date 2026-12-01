@@ -229,7 +229,18 @@ auto ThermoEngine::Impl::substanceDerivative(double T, double& P, const Substanc
         for (const auto& [other, coefficient] : reactants)
             if (other != symbol)
             {
-                const auto o = substanceDerivative(T, Pcalc, database.getSubstance(other), ref);
+                // a gas in its standard state, as in reacDCthermoProperties: at p0, and no V
+                const auto otherSubstance = database.getSubstance(other);
+                const bool gas = otherSubstance.aggregateState() == AggregateState::type::GAS;
+                auto o = [&] {
+                    if (!gas)
+                        return substanceDerivative(T, Pcalc, otherSubstance, ref);
+                    const GasStandardStateScope scope;
+                    double p0 = otherSubstance.referenceP();
+                    return substanceDerivative(T, p0, otherSubstance, ref);
+                }();
+                if (gas)
+                    o.V = 0.0;
                 d.G -= coefficient * o.G;
                 d.H -= coefficient * o.H;
                 d.S -= coefficient * o.S;

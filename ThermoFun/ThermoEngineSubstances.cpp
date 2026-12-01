@@ -129,7 +129,27 @@ auto ThermoEngine::Impl::boundSolvent(const Substance& substance) const -> std::
 
 auto ThermoEngine::Impl::substanceOptions() const -> model::SubstanceOptions
 {
+    if (gasStandardState())
+        return {false, true, physics().R};
     return {preferences.apply_pressure_correction_to_gas_props, preferences.cancel_fugacity_coefficient_in_gas_props, physics().R};
+}
+
+auto ThermoEngine::Impl::gasStandardState() -> bool&
+{
+    thread_local bool on = false;
+    return on;
+}
+
+auto ThermoEngine::Impl::standardStateOfGas(double T, const std::string& symbol) const -> ThermoPropertiesSubstance
+{
+    const GasStandardStateScope scope;
+    double p0 = database.getSubstance(symbol).referenceP();
+    auto tps = cachedSubstance(T, p0, symbol);
+    for (auto* field : {&tps.gibbs_energy, &tps.enthalpy, &tps.entropy, &tps.heat_capacity_cp, &tps.heat_capacity_cv,
+                        &tps.internal_energy, &tps.helmholtz_energy})
+        field->ddp = 0.0;
+    tps.volume.val = tps.volume.ddt = tps.volume.ddp = 0.0;  // dG/dP of the standard state
+    return tps;
 }
 
 /// The result of the executor in the form of the old engine: V in J/bar, and the status of each property
@@ -662,7 +682,9 @@ auto ThermoEngine::Impl::reacDCthermoProperties(double T, double &P, Substance s
     {
         if (reactant.first != subst.symbol())
         {
-            others.push_back({cachedSubstance(T, Pcalc, reactant.first), reactant.second});
+            // a gas in its standard state, as log K has it: not at P (RT ln(P/p0) and RT ln(phi) would come into the substance)
+            const bool gas = database.getSubstance(reactant.first).aggregateState() == AggregateState::type::GAS;
+            others.push_back({gas ? standardStateOfGas(T, reactant.first) : cachedSubstance(T, Pcalc, reactant.first), reactant.second});
             otherSymbols.push_back(reactant.first);
         }
     }

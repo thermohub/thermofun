@@ -39,6 +39,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   and a warning names the reaction. G, H, S and Cp do not change. A volume is used when the reaction has
   `ReactionConstantVolume` or `ReactionVolumePolynomial`, or the substance its own volume method (`ConstantVolume`, HKF88).
   Golden data: reaction_volume of 11 reactions of aq17, 2 of each test database, 3 synthetic records.
+- **A gas among the reactants of a defining reaction is in its standard state**, the pure ideal gas at p0, as log K has it:
+  no RT ln(P/p0), no RT ln(phi), and no volume. With the default gas options of 2.0, the gas came in at P (at the data
+  pressure, Psat above 100 C, for a substance with its own volume): HgCO3(aq) of PsiTDB2020 (from CO2(g)) had
+  dG/dP = RT/P, 2480 J/bar at 1 bar, and G +11.4 kJ/mol at 100 bar; Fe4(OH)8Clwn(s) (from H2(g)) -5.4 kJ/mol at 200 C.
+  With `useStandardStateOfGases()` (GEMS3K) G does not change; V of such a substance does (the gas gave -RT/P to it).
+  A substance that is itself a gas gets its own pressure term from its own method, as before.
 
 ### Fixed
 

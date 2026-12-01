@@ -173,7 +173,7 @@ struct ThermoEngine::Impl
 
     auto cachedSubstance(double T, double& P, const std::string& symbol) const -> ThermoPropertiesSubstance
     {
-        return cached(substance_results, T, P, symbol, -1, [&] { return thermoPropertiesSubstance(T, P, symbol); });
+        return cached(substance_results, T, P, symbol, gasStandardState() ? 1 : -1, [&] { return thermoPropertiesSubstance(T, P, symbol); });
     }
 
     auto cachedElectro(double T, double& P, const std::string& symbol, int state) const -> ElectroPropertiesSolvent
@@ -231,6 +231,24 @@ struct ThermoEngine::Impl
     auto boundSolvent(const Substance& substance) const -> std::shared_ptr<const model::BoundSolvent>;
 
     auto substanceOptions() const -> model::SubstanceOptions;
+
+    /// A gas among the reactants of a defining reaction: the properties of its standard state, the pure ideal gas at p0, at T
+    /// (log K refers to it). G does not change with P, so the gas adds nothing to dG/dP and to V of the substance it defines.
+    auto standardStateOfGas(double T, const std::string& symbol) const -> ThermoPropertiesSubstance;
+
+    /// True while standardStateOfGas runs in this thread: the gases have no pressure term and no fugacity coefficient
+    /// (as preferences.useStandardStateOfGases), and their results are cached apart (state 1)
+    static auto gasStandardState() -> bool&;
+
+    /// Gases in their standard state while it lives (see gasStandardState)
+    struct GasStandardStateScope
+    {
+        bool before = gasStandardState();
+        GasStandardStateScope() { gasStandardState() = true; }
+        ~GasStandardStateScope() { gasStandardState() = before; }
+        GasStandardStateScope(const GasStandardStateScope&) = delete;
+        auto operator=(const GasStandardStateScope&) -> GasStandardStateScope& = delete;
+    };
 
     /// The constants of physics of the calculation (option physical_constants)
     auto physics() const -> const PhysicalConstants& { return physicalConstants(preferences.physical_constants); }
