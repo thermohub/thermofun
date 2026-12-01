@@ -16565,7 +16565,7 @@
         "ZrF5-",
         "ZrF6-2"
       ],
-      "reason": "The chain of the volume (owner, 2026-12-01): a substance defined by a reaction without a pressure method of its own takes a constant V0 = (dV - sum nu_i V_i) / nu at the reference state when the reaction gives dV (also 0) and every other species has a volume (that of its record where given); with a missing link (no dV, or a species without a volume) it has no effect of P (V = 0). Both at the data pressure, then V0 (P - Pdata). Before, its V came from the other species at T and P. Test: pytests/test_gas_methods.py."
+      "reason": "The chain of the volume (owner, 2026-12-01): a substance defined by a reaction without a pressure method of its own takes a constant V0 = (dV - sum nu_i V_i) / nu at the reference state when the reaction gives dV (also 0) and every other species has a volume (that of its record where its own methods calculate one); with a missing link (no dV, or a species whose methods give no volume) it has no effect of P (V = 0). Both at the data pressure, then V0 (P - Pdata). Before, its V came from the other species at T and P. Test: pytests/test_gas_methods.py."
     },
     {
       "database": "mines16-thermofun",
@@ -16588,7 +16588,7 @@
         "ZrF5-",
         "ZrF6-2"
       ],
-      "reason": "The chain of the volume (owner, 2026-12-01): a substance defined by a reaction without a pressure method of its own takes a constant V0 = (dV - sum nu_i V_i) / nu at the reference state when the reaction gives dV (also 0) and every other species has a volume (that of its record where given); with a missing link (no dV, or a species without a volume) it has no effect of P (V = 0). Both at the data pressure, then V0 (P - Pdata). Before, its V came from the other species at T and P. Test: pytests/test_gas_methods.py."
+      "reason": "The chain of the volume (owner, 2026-12-01): a substance defined by a reaction without a pressure method of its own takes a constant V0 = (dV - sum nu_i V_i) / nu at the reference state when the reaction gives dV (also 0) and every other species has a volume (that of its record where its own methods calculate one); with a missing link (no dV, or a species whose methods give no volume) it has no effect of P (V = 0). Both at the data pressure, then V0 (P - Pdata). Before, its V came from the other species at T and P. Test: pytests/test_gas_methods.py."
     },
     {
       "database": "mines16-thermofun",
@@ -16611,7 +16611,7 @@
         "ZrF5-",
         "ZrF6-2"
       ],
-      "reason": "The chain of the volume (owner, 2026-12-01): a substance defined by a reaction without a pressure method of its own takes a constant V0 = (dV - sum nu_i V_i) / nu at the reference state when the reaction gives dV (also 0) and every other species has a volume (that of its record where given); with a missing link (no dV, or a species without a volume) it has no effect of P (V = 0). Both at the data pressure, then V0 (P - Pdata). Before, its V came from the other species at T and P. Test: pytests/test_gas_methods.py."
+      "reason": "The chain of the volume (owner, 2026-12-01): a substance defined by a reaction without a pressure method of its own takes a constant V0 = (dV - sum nu_i V_i) / nu at the reference state when the reaction gives dV (also 0) and every other species has a volume (that of its record where its own methods calculate one); with a missing link (no dV, or a species whose methods give no volume) it has no effect of P (V = 0). Both at the data pressure, then V0 (P - Pdata). Before, its V came from the other species at T and P. Test: pytests/test_gas_methods.py."
     },
     {
       "database": "mines16-thermofun",
@@ -16634,7 +16634,7 @@
         "ZrF5-",
         "ZrF6-2"
       ],
-      "reason": "The chain of the volume (owner, 2026-12-01): a substance defined by a reaction without a pressure method of its own takes a constant V0 = (dV - sum nu_i V_i) / nu at the reference state when the reaction gives dV (also 0) and every other species has a volume (that of its record where given); with a missing link (no dV, or a species without a volume) it has no effect of P (V = 0). Both at the data pressure, then V0 (P - Pdata). Before, its V came from the other species at T and P. Test: pytests/test_gas_methods.py."
+      "reason": "The chain of the volume (owner, 2026-12-01): a substance defined by a reaction without a pressure method of its own takes a constant V0 = (dV - sum nu_i V_i) / nu at the reference state when the reaction gives dV (also 0) and every other species has a volume (that of its record where its own methods calculate one); with a missing link (no dV, or a species whose methods give no volume) it has no effect of P (V = 0). Both at the data pressure, then V0 (P - Pdata). Before, its V came from the other species at T and P. Test: pytests/test_gas_methods.py."
     },
     {
       "database": "mines16-thermofun",
@@ -16657,7 +16657,7 @@
         "ZrF5-",
         "ZrF6-2"
       ],
-      "reason": "The chain of the volume (owner, 2026-12-01): a substance defined by a reaction without a pressure method of its own takes a constant V0 = (dV - sum nu_i V_i) / nu at the reference state when the reaction gives dV (also 0) and every other species has a volume (that of its record where given); with a missing link (no dV, or a species without a volume) it has no effect of P (V = 0). Both at the data pressure, then V0 (P - Pdata). Before, its V came from the other species at T and P. Test: pytests/test_gas_methods.py."
+      "reason": "The chain of the volume (owner, 2026-12-01): a substance defined by a reaction without a pressure method of its own takes a constant V0 = (dV - sum nu_i V_i) / nu at the reference state when the reaction gives dV (also 0) and every other species has a volume (that of its record where its own methods calculate one); with a missing link (no dV, or a species whose methods give no volume) it has no effect of P (V = 0). Both at the data pressure, then V0 (P - Pdata). Before, its V came from the other species at T and P. Test: pytests/test_gas_methods.py."
     },
     {
       "database": "pytests--Substances--Gases--mines16-thermofun",
@@ -16680,7 +16680,7 @@
         "ZrF5-",
         "ZrF6-2"
       ],
-      "reason": "The chain of the volume (owner, 2026-12-01): a substance defined by a reaction without a pressure method of its own takes a constant V0 = (dV - sum nu_i V_i) / nu at the reference state when the reaction gives dV (also 0) and every other species has a volume (that of its record where given); with a missing link (no dV, or a species without a volume) it has no effect of P (V = 0). Both at the data pressure, then V0 (P - Pdata). Before, its V came from the other species at T and P. Test: pytests/test_gas_methods.py."
+      "reason": "The chain of the volume (owner, 2026-12-01): a substance defined by a reaction without a pressure method of its own takes a constant V0 = (dV - sum nu_i V_i) / nu at the reference state when the reaction gives dV (also 0) and every other species has a volume (that of its record where its own methods calculate one); with a missing link (no dV, or a species whose methods give no volume) it has no effect of P (V = 0). Both at the data pressure, then V0 (P - Pdata). Before, its V came from the other species at T and P. Test: pytests/test_gas_methods.py."
     },
     {
       "database": "pytests--Substances--Gases--mines16-thermofun",
@@ -16703,7 +16703,7 @@
         "ZrF5-",
         "ZrF6-2"
       ],
-      "reason": "The chain of the volume (owner, 2026-12-01): a substance defined by a reaction without a pressure method of its own takes a constant V0 = (dV - sum nu_i V_i) / nu at the reference state when the reaction gives dV (also 0) and every other species has a volume (that of its record where given); with a missing link (no dV, or a species without a volume) it has no effect of P (V = 0). Both at the data pressure, then V0 (P - Pdata). Before, its V came from the other species at T and P. Test: pytests/test_gas_methods.py."
+      "reason": "The chain of the volume (owner, 2026-12-01): a substance defined by a reaction without a pressure method of its own takes a constant V0 = (dV - sum nu_i V_i) / nu at the reference state when the reaction gives dV (also 0) and every other species has a volume (that of its record where its own methods calculate one); with a missing link (no dV, or a species whose methods give no volume) it has no effect of P (V = 0). Both at the data pressure, then V0 (P - Pdata). Before, its V came from the other species at T and P. Test: pytests/test_gas_methods.py."
     }
   ]
 }

@@ -414,6 +414,9 @@ struct ThermoEngine::Impl
     /// The chain of the volume of a substance defined by a reaction. V0: the constant volume (J/bar) for ConstantVolume;
     /// missing: the missing link for None
     auto chainPressure(const Substance& substance, const Reaction& reaction, double& V0, std::string& missing) const -> ChainPressure;
+    /// The volume (J/bar) of another species of a defining reaction at the reference state, for the chain: that of its record where its own
+    /// methods calculate a volume (the values dV was made from), else its own (assigned, or that of its chain). fromRecord: the record was used
+    auto chainVolume(const Substance& other, double Tr, double Pr, bool& fromRecord) const -> Reaktoro_::ThermoProperty;
     /// None, or RecordVolume with the fallback to the record (V0: the volume of the record)
     auto noVolume(const Substance& substance, double& V0) const -> ChainPressure;
     /// True if the reaction changes with P through a model (log K in P, a volume method other than ReactionConstantVolume, its species)

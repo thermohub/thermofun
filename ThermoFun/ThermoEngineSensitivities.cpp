@@ -280,8 +280,9 @@ auto ThermoEngine::Impl::substanceDerivative(double T, double& P, const Substanc
                 if (otherSubstance.aggregateState() == AggregateState::type::GAS || otherKind.isHydrogen || otherKind.isElectron)
                     continue;
                 double Pr = reaction.referenceP();
-                // as chainPressure: the volume of the record where it gives one
-                const bool fromRecord = !otherKind.isReacDC && otherSubstance.thermoReferenceProperties().volume.sta.first != Reaktoro_::Status::notdefined;
+                // as chainPressure: the volume of the record where the own methods calculate one
+                bool fromRecord = false;
+                chainVolume(otherSubstance, Tr, Pr, fromRecord);
                 const double dVi = fromRecord ? (ref.symbol == other && ref.method.empty() && ref.parameter == "V" ? 1.0 : 0.0)
                                               : substanceDerivative(Tr, Pr, otherSubstance, ref).V;
                 dV0 -= coefficient * dVi;

@@ -265,6 +265,27 @@ def test_without_a_volume_of_reaction_there_is_no_effect_of_pressure(tmp_path):
     assert x.internal_energy.val == pytest.approx(x.enthalpy.val)
 
 
+def test_a_volume_that_remains_only_of_float_rounding_is_0(tmp_path):
+    """dV made for V = 0 from float32 values: V0 = -1e-7 J/bar is rounding, so exactly 0."""
+    _, volume, _ = defined([LOGK], {"drsm_volume": {"values": [-2.0000001]}}, None, tmp_path)
+    assert volume == 0.0
+
+
+def test_a_species_whose_methods_give_no_volume_is_a_missing_link_whatever_its_record_says(tmp_path):
+    """A has V = 2 J/bar in its record but no volume method, so its own V is not defined: the chain is broken, X has no effect of P."""
+    defined([LOGK], {"drsm_volume": {"values": [3.0]}}, None, tmp_path)
+    path = tmp_path / "defined.json"
+    doc = json.loads(path.read_text())
+    a = next(r for r in doc["substances"] if r["symbol"] == "A")
+    a["TPMethods"] = [m for m in a["TPMethods"] if "mv_constant" not in m["method"].values()]
+    path.write_text(json.dumps(doc))
+    e = tf.ThermoEngine(str(path))
+    assert e.thermoPropertiesSubstance(298.15, 1e5, "A").volume.sta[0] == tf.Status.notdefined
+    x = e.thermoPropertiesSubstance(298.15, 1e8, "X").volume
+    assert (x.val, x.sta[0]) == (0.0, tf.Status.notdefined)
+    assert "V of A" in x.sta[1]
+
+
 def test_with_the_fallback_a_missing_link_takes_the_volume_of_the_record(tmp_path):
     """fallback_to_reference_properties: V of the record (5 J/bar) as a constant volume, so V, G, U and A stay consistent."""
     defined([LOGK], {}, None, tmp_path)

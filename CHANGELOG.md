@@ -42,8 +42,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **The volume of a substance defined by a reaction comes from its chain** (owner). For a substance without a pressure
   method of its own:
   - the reaction gives dV (also 0, a decision of the data) and every other species has a volume at the reference state
-    (the value of its record where given, as dV was made from it; HKF can give another value at Tr, with other Born functions
-    than those its parameters were fitted with): a constant V0 = (dV - sum of nu_i V_i) / nu, the same at every T and P. All at the pressure of the data, then
+    (the value of its record where its own methods calculate a volume, as dV was made from it; HKF can give another value at
+    Tr, with other Born functions than those its parameters were fitted with; a species whose methods give no volume is a
+    missing link, whatever its record says): a constant V0 = (dV - sum of nu_i V_i) / nu, the same at every T and P. A V0
+    that only remains of float32 rounding (dV made for V = 0) is 0. All at the pressure of the data, then
     V0 (P - Pdata). Before, V was taken at T and P with the volumes of the other species, which moved V of the substance
     with them (TACh of cemd26: 7.7 to 22.4 cm3/mol, against 16.2 of its own). H4SiO4@ of the test database (dV 0):
     52.2 cm3/mol; H3PO4(aq) of PsiTDB2020: 48.0 cm3/mol at every T and P; Al(OH)4- of PCCEM26 (dV of the PSI/Nagra

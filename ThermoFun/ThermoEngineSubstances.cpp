@@ -601,6 +601,14 @@ auto ThermoEngine::Impl::reactionPressureModel(const Reaction& reaction) const -
     return reactionFromReactants(reaction) || model::methodsHavePressureModel(*reaction.record());
 }
 
+auto ThermoEngine::Impl::chainVolume(const Substance& other, double Tr, double Pr, bool& fromRecord) const -> Reaktoro_::ThermoProperty
+{
+    const auto own = cachedSubstance(Tr, Pr, other.symbol()).volume;
+    const auto recorded = other.thermoReferenceProperties().volume;
+    fromRecord = own.sta.first == Reaktoro_::Status::calculated && !kindOf(other).isReacDC && recorded.sta.first != Reaktoro_::Status::notdefined;
+    return fromRecord ? recorded : own;
+}
+
 auto ThermoEngine::Impl::noVolume(const Substance& substance, double& V0) const -> ChainPressure
 {
     // with the fallback to the record, the volume of the record is used as a constant volume, so V, G, U and A stay consistent
@@ -633,7 +641,7 @@ auto ThermoEngine::Impl::chainPressure(const Substance& substance, const Reactio
     // its record where the record gives one (the volumes dV was made from; a model such as HKF can give another value at Tr, with other Born
     // functions than those its parameters were fitted with), else the calculated one; a species defined by a reaction takes that of its chain
     const double Tr = reaction.referenceT();
-    double sum = 0.0;
+    double sum = 0.0, scale = 0.0;
     const auto reactants = reaction.reactants();
     for (const auto& [symbol, nu] : reactants)
     {
@@ -643,10 +651,8 @@ auto ThermoEngine::Impl::chainPressure(const Substance& substance, const Reactio
         const auto kind = kindOf(other);
         if (other.aggregateState() == AggregateState::type::GAS || kind.isHydrogen || kind.isElectron)
             continue;
-        double Pr = reaction.referenceP();
-        const auto recorded = other.thermoReferenceProperties().volume;  // J/bar
-        const bool fromRecord = !kind.isReacDC && recorded.sta.first != Reaktoro_::Status::notdefined;
-        const auto v = fromRecord ? recorded : cachedSubstance(Tr, Pr, symbol).volume;
+        bool fromRecord = false;
+        const auto v = chainVolume(other, Tr, reaction.referenceP(), fromRecord);
         if (v.sta.first == Reaktoro_::Status::notdefined)
         {
             missing = "V of " + symbol;
@@ -655,6 +661,7 @@ auto ThermoEngine::Impl::chainPressure(const Substance& substance, const Reactio
             return noVolume(substance, V0);
         }
         sum += nu * v.val;
+        scale += std::abs(nu * static_cast<double>(v.val));
     }
     const auto dV = reaction.thermoReferenceProperties().reaction_volume;  // J/bar
     const double nu = reactants.at(substance.symbol());
@@ -685,6 +692,10 @@ auto ThermoEngine::Impl::chainPressure(const Substance& substance, const Reactio
         return noVolume(substance, V0);
     }
     V0 = (static_cast<double>(dV.val) - sum) / nu;
+    // dV and the volumes of the records are often float32: a V0 that only remains of rounding (dV made for V = 0) is 0
+    scale = std::max(scale, std::abs(static_cast<double>(dV.val)));
+    if (std::abs(V0 * nu) <= 1e-6 * scale || std::abs(V0) < 1e-12)
+        V0 = 0.0;
     return ChainPressure::ConstantVolume;
 }
 
