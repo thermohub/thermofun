@@ -147,6 +147,15 @@ def test_pressures_that_do_not_increase_are_an_error(tmp_path):
         logk(e, 400.0, 1e5)
 
 
+@pytest.mark.parametrize("first", [1e5, 0.0])
+def test_a_negative_interpolation_order_is_an_error(tmp_path, first):
+    record = reaction({"temperatures": T, "pressures": [first, 1e8], "logK": ROWS[0] + ROWS[1]})
+    record["TPMethods"][0]["interpolation_order"] = -1
+    e = engine(tmp_path, record)
+    with pytest.raises(Exception, match="interpolation order"):
+        logk(e, 450.0, 5e7)
+
+
 @pytest.mark.parametrize("pressures, sensitive", [(P, False), (None, False), ("volume method", True)],
                          ids=["in T and P", "in T only", "in T only with ReactionConstantVolume"])
 def test_the_reference_volume_counts_only_with_a_method_in_p(tmp_path, pressures, sensitive):

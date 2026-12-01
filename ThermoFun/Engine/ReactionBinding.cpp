@@ -51,7 +51,9 @@ auto bindReaction(std::shared_ptr<const ReactionRecord> record, const std::map<s
 auto volumeUnused(const BoundReaction& bound, const ThermoPropertiesReaction& tpr) -> bool
 {
     const auto& V = tpr.reaction_volume;
-    return !bound.volume && V.sta.first != Reaktoro_::Status::notdefined && V.val != 0.0 && tpr.reaction_gibbs_energy.ddp == 0.0;
+    // a second method that does not give dV (ReactionCpPolynomial) does not use the volume either
+    const bool used = bound.volume && bound.volume->spec().reaction_contributes_to.dV != Contribution::None;
+    return !used && V.sta.first != Reaktoro_::Status::notdefined && V.val != 0.0 && tpr.reaction_gibbs_energy.ddp == 0.0;
 }
 
 auto methodsCarryPressure(const ReactionRecord& record) -> bool
@@ -95,32 +97,32 @@ auto reactionParameterDerivative(const BoundReaction& bound, const std::string& 
 {
     auto seedOf = [&](const ReactionMethod& m) { return method.empty() || method == m.spec().id ? parameter : std::string(); };
     auto derivative = bound.base->parameterDerivative(seedOf(*bound.base), T, P, ThermoPropertiesReaction{}, solvent);
-    if (!bound.volume)
+    const auto values = bound.base->calculate(T, P, ThermoPropertiesReaction{}, solvent);
+    if (bound.volume)
     {
-        const auto values = bound.base->calculate(T, P, ThermoPropertiesReaction{}, solvent);
-        if (volumeUnused(bound, values))
-        {
-            // as the values: V is not defined, and U = H - P V, A = U - T S (when calculated) lose the term of the volume
-            const double Pbar = P / 1e5;
-            if (values.reaction_internal_energy.sta.first != Reaktoro_::Status::notdefined)
-                derivative.reaction_internal_energy.val += Pbar * derivative.reaction_volume.val;
-            if (values.reaction_helmholtz_energy.sta.first != Reaktoro_::Status::notdefined)
-                derivative.reaction_helmholtz_energy.val += Pbar * derivative.reaction_volume.val;
-            derivative.reaction_volume.val = 0.0;
-        }
-        return derivative;
+        // the second method works on the values of the base method, with their derivatives in ddt
+        auto incoming = values;
+        auto carry = [](Reaktoro_::ThermoProperty& to, const Reaktoro_::ThermoProperty& d) { to.ddt = d.val; to.ddp = 0.0; };
+        carry(incoming.log_equilibrium_constant, derivative.log_equilibrium_constant);
+        carry(incoming.ln_equilibrium_constant, derivative.ln_equilibrium_constant);
+        carry(incoming.reaction_gibbs_energy, derivative.reaction_gibbs_energy);
+        carry(incoming.reaction_enthalpy, derivative.reaction_enthalpy);
+        carry(incoming.reaction_entropy, derivative.reaction_entropy);
+        carry(incoming.reaction_heat_capacity_cp, derivative.reaction_heat_capacity_cp);
+        carry(incoming.reaction_volume, derivative.reaction_volume);
+        derivative = bound.volume->parameterDerivative(seedOf(*bound.volume), T, P, incoming, solvent);
     }
-    // the volume method works on the values of the base method, with their derivatives in ddt
-    auto incoming = bound.base->calculate(T, P, ThermoPropertiesReaction{}, solvent);
-    auto carry = [](Reaktoro_::ThermoProperty& to, const Reaktoro_::ThermoProperty& d) { to.ddt = d.val; to.ddp = 0.0; };
-    carry(incoming.log_equilibrium_constant, derivative.log_equilibrium_constant);
-    carry(incoming.ln_equilibrium_constant, derivative.ln_equilibrium_constant);
-    carry(incoming.reaction_gibbs_energy, derivative.reaction_gibbs_energy);
-    carry(incoming.reaction_enthalpy, derivative.reaction_enthalpy);
-    carry(incoming.reaction_entropy, derivative.reaction_entropy);
-    carry(incoming.reaction_heat_capacity_cp, derivative.reaction_heat_capacity_cp);
-    carry(incoming.reaction_volume, derivative.reaction_volume);
-    return bound.volume->parameterDerivative(seedOf(*bound.volume), T, P, incoming, solvent);
+    if (volumeUnused(bound, values))
+    {
+        // as the values: V is not defined, and U = H - P V, A = U - T S (when calculated) lose the term of the volume
+        const double Pbar = P / 1e5;
+        if (values.reaction_internal_energy.sta.first != Reaktoro_::Status::notdefined)
+            derivative.reaction_internal_energy.val += Pbar * derivative.reaction_volume.val;
+        if (values.reaction_helmholtz_energy.sta.first != Reaktoro_::Status::notdefined)
+            derivative.reaction_helmholtz_energy.val += Pbar * derivative.reaction_volume.val;
+        derivative.reaction_volume.val = 0.0;
+    }
+    return derivative;
 }
 
 } // namespace ThermoFun::model

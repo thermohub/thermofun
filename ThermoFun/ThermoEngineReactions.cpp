@@ -172,6 +172,8 @@ auto ThermoEngine::Impl::thermoPropertiesReaction(double T, double &P, const Rea
         {
             const auto before = routeValues(tpr);
             tpr = bound->volume->calculate(T, P, tpr, solvent ? &*solvent : nullptr);
+            if (model::volumeUnused(*bound, tpr))  // a second method without dV (ReactionCpPolynomial) gives the volume of the record again
+                dropUnusedVolume(tpr, reaction.symbol(), P);
             methodOf(*bound->volume, routeValues(tpr) - before);
         }
         if (bound->needs_solvent)

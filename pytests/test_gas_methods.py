@@ -274,6 +274,23 @@ def test_an_own_volume_with_a_reaction_without_pressure_is_not_reported(tmp_path
     assert "V2-MTH-031" not in {d.code for d in tf.Database(str(tmp_path / "defined.json")).validate().all()}
 
 
+def test_a_second_method_without_volume_does_not_use_the_volume(tmp_path):
+    """log K with ReactionCpPolynomial beside it (a method that gives dCp, not dV): V of the reaction stays not defined."""
+    defined([LOGK], {"drsm_volume": {"values": [3.0]}}, None, tmp_path)
+    doc = json.loads(tf.Database(str(tmp_path / "defined.json")).toJson())
+    reaction = doc["reactions"]["R"] if isinstance(doc["reactions"], dict) else next(r for r in doc["reactions"] if r["symbol"] == "R")
+    reaction["methods"] = [{"method": "LogKVantHoff"}, {"method": "ReactionCpPolynomial", "parameters": {"a": 10.0}}]
+    reaction["reaction_properties"]["dH"] = 5000.0
+    path = tmp_path / "v2.json"
+    path.write_text(json.dumps(doc))
+    engine = tf.ThermoEngine(tf.Database(str(path)))
+    r = engine.thermoPropertiesReaction(350.0, 1e7, "R")
+    assert r.reaction_heat_capacity_cp.val == pytest.approx(10.0)
+    assert r.reaction_volume.sta[0] == tf.Status.notdefined
+    assert r.reaction_internal_energy.val == pytest.approx(r.reaction_enthalpy.val)
+    assert engine.parameterSensitivities(350.0, 1e7, "R", [("R", "", "dV")], kind="reaction")["dV"]["R/dV"] == 0.0
+
+
 def test_a_volume_of_reaction_with_its_pressure_method_is_defined(tmp_path):
     defined([LOGK, {"method": {"13": "dr_volume_constant"}}], {"drsm_volume": {"values": [3.0]}}, None, tmp_path)
     engine = tf.ThermoEngine(str(tmp_path / "defined.json"))

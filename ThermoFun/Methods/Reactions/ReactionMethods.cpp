@@ -151,6 +151,8 @@ auto logKTable(const std::vector<double>& x, const std::vector<double>& p, const
     const bool inP = p.size() >= 2;
     if (x.size() < 2 || y.size() != x.size() * (inP ? p.size() : 1))
         funError("The table of log K is not usable", "It needs at least two temperatures and one log K for each, for each of its pressures.", __LINE__, __FILE__);
+    if (order < 0)
+        funError("The table of log K is not usable", "Its interpolation order is " + std::to_string(order) + "; it must be 0 or more.", __LINE__, __FILE__);
     for (size_t j = 1; inP && j < p.size(); ++j)
         if (!(p[j] > p[j - 1]))
             funError("The table of log K is not usable", "Its pressures must increase from row to row.", __LINE__, __FILE__);
