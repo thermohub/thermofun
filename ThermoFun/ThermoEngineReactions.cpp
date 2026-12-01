@@ -64,8 +64,8 @@ auto dropUnusedVolume(ThermoPropertiesReaction& tpr, const std::string& symbol, 
     static std::set<std::string> warned;
     std::lock_guard<std::mutex> lock(warned_mutex);
     if (warned.insert(symbol).second)
-        thfun_logger->warn("Reaction {}: the record gives a volume of reaction, but no pressure method uses it; V is not defined "
-                           "(add ReactionConstantVolume to the reaction, or give the volume on the substance, V2-MTH-030)", symbol);
+        thfun_logger->warn("Reaction {}: the record gives a volume of reaction, but no pressure method uses it; V of the reaction is not defined, "
+                           "a substance defined by it takes dV for its constant volume (add ReactionConstantVolume for V of the reaction, V2-MTH-030)", symbol);
 }
 
 } // namespace

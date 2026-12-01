@@ -596,9 +596,61 @@ auto ThermoEngine::Impl::hasBaseMethod(const model::SubstanceRecord& record) -> 
     });
 }
 
-auto ThermoEngine::Impl::withoutPressure(const Substance& substance, const Reaction& reaction) const -> bool
+auto ThermoEngine::Impl::reactionPressureModel(const Reaction& reaction) const -> bool
 {
-    return !model::hasOwnPressureMethod(*substance.record()) && !reactionCarriesPressure(reaction);
+    if (reactionFromReactants(reaction))
+        return true;
+    const auto record = reaction.record();
+    for (const auto& a : record->methods)
+    {
+        if (a.method == "LogKTable")
+        {
+            if (a.table && a.table->pressures.size() >= 2)
+                return true;
+            continue;
+        }
+        const auto* spec = model::MethodCatalog::instance().find(a.method, model::OperatesOn::Reaction);
+        if (spec && (spec->depends_on == model::Dependence::P || spec->depends_on == model::Dependence::TP) && a.method != "ReactionConstantVolume")
+            return true;
+    }
+    return false;
+}
+
+auto ThermoEngine::Impl::chainPressure(const Substance& substance, const Reaction& reaction, double& V0, std::string& missing) const -> ChainPressure
+{
+    if (model::hasOwnPressureMethod(*substance.record()) && !reactionCarriesPressure(reaction))
+        return ChainPressure::Own;
+    // every other species needs a volume at the reference state of the reaction (a gas in its standard state, H+ and e- have 0)
+    const double Tr = reaction.referenceT();
+    double sum = 0.0;
+    const auto reactants = reaction.reactants();
+    for (const auto& [symbol, nu] : reactants)
+    {
+        if (symbol == substance.symbol())
+            continue;
+        const auto other = database.getSubstance(symbol);
+        const auto kind = kindOf(other);
+        if (other.aggregateState() == AggregateState::type::GAS || kind.isHydrogen || kind.isElectron)
+            continue;
+        double Pr = reaction.referenceP();
+        const auto v = cachedSubstance(Tr, Pr, symbol).volume;
+        if (v.sta.first == Reaktoro_::Status::notdefined)
+        {
+            missing = "V of " + symbol;
+            return ChainPressure::None;
+        }
+        sum += nu * v.val;
+    }
+    if (reactionPressureModel(reaction))
+        return ChainPressure::Model;
+    const auto dV = reaction.thermoReferenceProperties().reaction_volume;  // J/bar
+    if (dV.sta.first == Reaktoro_::Status::notdefined)
+    {
+        missing = "dV of the reaction " + reaction.symbol();
+        return ChainPressure::None;
+    }
+    V0 = (dV.val - sum) / reactants.at(substance.symbol());
+    return ChainPressure::ConstantVolume;
 }
 
 auto ThermoEngine::Impl::pressureFromRecord(const Substance& substance, const Reaction& reaction) const -> bool
@@ -662,11 +714,16 @@ auto ThermoEngine::Impl::reacDCthermoProperties(double T, double &P, Substance s
 
     // A record that gives its own pressure term, and a reaction that does not: all at the pressure of the data of the reaction, then that term. Else all at P.
     // Not the other species at P and then the term: their pressure effect would come into the substance twice.
-    const bool ownTerm = pressureFromRecord(subst, reaction);
-    // No volume anywhere in the chain (the reaction does not change with P, the record has no pressure method): no effect of P at all.
-    // All at the pressure of the data, V = 0, as an unknown volume is 0 in GEMS and G does not change with P (consistent).
-    const bool noPressure = withoutPressure(subst, reaction);
-    const bool fromData = ownTerm || noPressure;
+    // The chain of the volume (owner, 2026-12-01): a complete chain at the reference state with a constant dV gives a constant V0; a model in P
+    // with volumes of all other species gives V at T and P; a missing link (no dV, or a species without a volume) gives no effect of P, V = 0.
+    // A dV given as 0 is a value. All but Model are at the pressure of the data, then the constant term (if any).
+    double V0 = 0.0;
+    std::string missing;
+    const auto chain = chainPressure(subst, reaction, V0, missing);
+    const bool ownTerm = chain == ChainPressure::Own;
+    const bool noPressure = chain == ChainPressure::None;
+    const bool constantVolume = chain == ChainPressure::ConstantVolume;
+    const bool fromData = chain != ChainPressure::Model;
     if (fromData && P == 0.0 && T < waterCriticalT() && database.containsSubstance(solvent_in_use))
         cachedSolvent(T, P, solvent_in_use, -1);  // the saturation pressure
     double Pdata = dataPressure(T, subst);
@@ -723,7 +780,7 @@ auto ThermoEngine::Impl::reacDCthermoProperties(double T, double &P, Substance s
             field->ddp = 0.0;  // the values of the data do not change with P
         tps.volume = Reaktoro_::ThermoProperty();
         const Note note{Note::Kind::Undefined, Note::Severity::Hard, "",
-                        "no volume: neither the reaction " + reactionSymbol + " nor the record gives the effect of P, so V = 0 and G does not change with P", {}, {"V"}};
+                        "no volume: " + missing + " is not given, so V = 0 and G does not change with P", {}, {"V"}};
         addNote(tps.info.notes, note);
         tps.volume.info.notes = {note};
         tps.volume.sta.second = render(tps.volume.info.notes, "V");
@@ -732,6 +789,21 @@ auto ThermoEngine::Impl::reacDCthermoProperties(double T, double &P, Substance s
         tps.helmholtz_energy = tps.gibbs_energy;
         if (const auto change = routeValues(tps) - before; !change.isZero())
             route.conversions.push_back({"no_volume", "", change});
+        return withNotes(tps);
+    }
+    if (constantVolume)
+    {
+        // V0 from the chain at the reference state: (dV - sum of the volumes of the other species) / nu, constant
+        const auto before = routeValues(tps);
+        for (auto* field : fields(tps))
+            field->ddp = 0.0;  // the values of the data do not change with P
+        ThermoPropertiesSubstance reference;
+        reference.volume.val = V0;
+        reference.volume.sta = {Reaktoro_::Status::calculated, ""};
+        tps = model::constantVolumeCorrection(T, P, tps, reference, Pdata);
+        tps.volume.sta = {Reaktoro_::Status::calculated, ""};
+        if (const auto change = routeValues(tps) - before; !change.isZero())
+            route.conversions.push_back({"constant_volume_from_reaction", "", change});
         return withNotes(tps);
     }
     if (!ownTerm)

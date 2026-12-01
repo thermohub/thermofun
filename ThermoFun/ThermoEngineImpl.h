@@ -402,8 +402,19 @@ struct ThermoEngine::Impl
 
     /// True if the properties of a reaction change with P: from a model of log K, from a method of its volume with a volume that is not 0, or from its species
     auto reactionCarriesPressure(const Reaction& reaction) const -> bool;
-    /// True if neither the reaction nor the record of a substance defined by it gives the effect of P: the substance then has V = 0, and G does not change with P
-    auto withoutPressure(const Substance& substance, const Reaction& reaction) const -> bool;
+    /// Where the effect of P on a substance defined by a reaction comes from (the chain of its volume)
+    enum class ChainPressure
+    {
+        Own,             ///< its own pressure method; the reaction does not change with P
+        Model,           ///< the reaction has a model in P (log K in P, a volume model), and every other species has a volume
+        ConstantVolume,  ///< the reaction gives dV (also 0) and every other species has a volume at the reference state: constant V0
+        None             ///< a link is missing (no dV, or a species without a volume): no effect of P, V = 0
+    };
+    /// The chain of the volume of a substance defined by a reaction. V0: the constant volume (J/bar) for ConstantVolume;
+    /// missing: the missing link for None
+    auto chainPressure(const Substance& substance, const Reaction& reaction, double& V0, std::string& missing) const -> ChainPressure;
+    /// True if the reaction changes with P through a model (log K in P, a volume method other than ReactionConstantVolume, its species)
+    auto reactionPressureModel(const Reaction& reaction) const -> bool;
 
     /// True if a substance is calculated from its defining reaction, by its record and the sources.
     auto comesFromReaction(const Substance& substance) const -> bool;

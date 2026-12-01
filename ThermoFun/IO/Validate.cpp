@@ -370,7 +370,7 @@ void checkUnusedVolume(Diagnostics& diag, const ReactionRecord& r, const std::st
     char value[32];
     std::snprintf(value, sizeof value, "%.6g", dV->second.value);
     report(diag, "V2-MTH-030", r.symbol, path + "/reaction_properties/dV",
-           std::string("dV = ") + value + " is given, but no method of the reaction depends on P: it is not used, and V of the reaction is not defined.");
+           std::string("dV = ") + value + " is given, but no method of the reaction depends on P: V of the reaction is not defined; a substance defined by it takes dV for its constant volume.");
 }
 
 /// A substance defined by a reaction with its own pressure method, while the reaction carries the effect of P too: the engine takes V from the

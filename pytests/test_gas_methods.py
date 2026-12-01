@@ -235,21 +235,45 @@ def test_no_second_term_when_the_reaction_has_a_volume(tmp_path):
 
 
 def test_a_volume_of_reaction_that_no_method_uses_is_not_defined(tmp_path):
-    """log K without a pressure method: G does not use dV of the record, so V of the reaction is not defined (V2-MTH-030).
-    No volume in the chain: X has no effect of P at all (all at the data pressure), V = 0."""
+    """log K without a pressure method: G of the reaction does not use dV, so V of the reaction is not defined (V2-MTH-030).
+    The chain at the reference state is complete (dV and V of A), so X gets the constant V0 = (dV - (-1) V_A) / 1 = 5 J/bar."""
     change, volume, ddp = defined([LOGK], {"drsm_volume": {"values": [3.0]}}, None, tmp_path)
-    assert change == 0.0
-    assert ddp == 0.0
-    assert volume == 0.0
+    assert volume == pytest.approx(5.0)
+    assert change == pytest.approx(5.0 * BAR)
+    assert ddp == pytest.approx(5.0e-5)
     engine = tf.ThermoEngine(str(tmp_path / "defined.json"))
-    x = engine.thermoPropertiesSubstance(298.15, 1e8, "X")
-    assert x.volume.sta[0] == tf.Status.notdefined
-    assert "no volume" in x.volume.sta[1]
-    assert x.internal_energy.val == pytest.approx(x.enthalpy.val)
     reaction = engine.thermoPropertiesReaction(298.15, 1e5, "R")
     assert reaction.reaction_volume.sta[0] == tf.Status.notdefined
     assert "no pressure method uses it" in reaction.reaction_volume.sta[1]
     assert ("R", "V2-MTH-030") in {(d.record, d.code) for d in tf.Database(str(tmp_path / "defined.json")).validate().all()}
+
+
+def test_a_given_volume_of_reaction_of_0_is_a_value(tmp_path):
+    """dV = 0 is a decision of the data: V0 = V of A (2 J/bar), constant."""
+    change, volume, _ = defined([LOGK], {"drsm_volume": {"values": [0.0]}}, None, tmp_path)
+    assert volume == pytest.approx(2.0)
+    assert change == pytest.approx(2.0 * BAR)
+
+
+def test_without_a_volume_of_reaction_there_is_no_effect_of_pressure(tmp_path):
+    """No dV: a link of the chain is missing, so X has no effect of P (all at the data pressure), V = 0."""
+    change, volume, ddp = defined([LOGK], {}, None, tmp_path)
+    assert (change, volume, ddp) == (0.0, 0.0, 0.0)
+    x = tf.ThermoEngine(str(tmp_path / "defined.json")).thermoPropertiesSubstance(298.15, 1e8, "X")
+    assert x.volume.sta[0] == tf.Status.notdefined
+    assert "dV of the reaction R" in x.volume.sta[1]
+    assert x.internal_energy.val == pytest.approx(x.enthalpy.val)
+
+
+def test_a_constant_volume_from_the_chain_does_not_drift_with_the_other_species(tmp_path):
+    """ReactionConstantVolume with dV: V0 at the reference state, the same at every T and P (A has a constant V here too)."""
+    defined([LOGK, {"method": {"13": "dr_volume_constant"}}], {"drsm_volume": {"values": [3.0]}}, None, tmp_path)
+    e = tf.ThermoEngine(str(tmp_path / "defined.json"))
+    for T, P in [(298.15, 1e5), (298.15, 1e8), (473.15, 5e7)]:
+        assert e.thermoPropertiesSubstance(T, P, "X").volume.val == pytest.approx(5e-5)
+    d = e.parameterSensitivities(298.15, 1e8, "X", [("R", "", "dV")], kind="substance")
+    assert d["V"]["R/dV"] == pytest.approx(1.0)
+    assert d["G"]["R/dV"] == pytest.approx(1e8 - 1e5)
 
 
 def test_the_internal_energy_has_no_term_of_an_unused_volume(tmp_path):

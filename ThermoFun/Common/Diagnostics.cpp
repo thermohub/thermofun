@@ -181,7 +181,7 @@ auto diagnosticCatalog() -> const std::vector<DiagnosticInfo>&
          "Use the methods of the composite one by one."},
         {"V2-MTH-021", S::Warning, "A Method record of the dataset replaces a method of the project or a built-in one.",
          "Give the Method record another id if both are wanted."},
-        {"V2-MTH-030", S::Warning, "A reaction gives dV, but none of its methods depends on P: dV is not used and V of the reaction is not defined; a substance defined by it without a volume method of its own has no effect of P (V = 0).",
+        {"V2-MTH-030", S::Warning, "A reaction gives dV, but none of its methods depends on P: V of the reaction is not defined; a substance defined by it takes dV at the reference state for its constant volume.",
          "Add ReactionConstantVolume to the reaction for a constant volume of reaction, or give the volume on the substance with its own method (ConstantVolume, HKF88)."},
         {"V2-MTH-031", S::Warning, "A substance defined by a reaction has its own pressure method, and the reaction carries the effect of P too (a volume method with dV, a model of log K in P, a log K table in P): V comes from the reaction, and the own method is not used.",
          "Give the effect of P in one place. To keep the volume on the substance, the reaction must not depend on P: remove its volume method and dV, and replace a model of log K in P or a log K table in P by one in T only. Else remove the pressure method from the substance."},
