@@ -289,13 +289,30 @@ def test_the_own_volume_of_the_substance_is_kept_when_the_reaction_volume_is_not
     assert volume == pytest.approx(5.0)
 
 
-def test_an_own_volume_with_a_reaction_that_carries_pressure_is_not_used_and_reported(tmp_path):
-    """The effect of P in two places: the reaction (ReactionConstantVolume with dV) wins, V of X = dV + V of A, the own volume is not used (V2-MTH-031)."""
+def test_the_own_volume_wins_over_a_constant_volume_of_reaction(tmp_path):
+    """ReactionConstantVolume with dV is a 25 C number: the own volume (5 J/bar) is used; dV gives (4 + 2) / 1 = 6, so V2-MTH-032."""
     change, volume, _ = defined([LOGK, {"method": {"13": "dr_volume_constant"}}], {"drsm_volume": {"values": [4.0]}}, OWN, tmp_path)
-    assert volume == pytest.approx(6.0)             # not the own 5
-    assert change == pytest.approx(6.0 * BAR)
+    assert volume == pytest.approx(5.0)
+    assert change == pytest.approx(5.0 * BAR)
     codes = {(d.record, d.code) for d in tf.Database(str(tmp_path / "defined.json")).validate().all()}
-    assert ("X", "V2-MTH-031") in codes
+    assert ("X", "V2-MTH-032") in codes
+    assert ("X", "V2-MTH-031") not in codes
+
+
+def test_a_volume_of_reaction_made_from_the_own_volume_is_not_reported(tmp_path):
+    """dV = V_X - V_A = 5 - 2 = 3: the same volume either way, no warning."""
+    defined([LOGK, {"method": {"13": "dr_volume_constant"}}], {"drsm_volume": {"values": [3.0]}}, OWN, tmp_path)
+    assert "V2-MTH-032" not in {d.code for d in tf.Database(str(tmp_path / "defined.json")).validate().all()}
+
+
+def test_a_model_of_pressure_in_the_reaction_wins_over_the_own_volume(tmp_path):
+    """A log K table in T and P is data about P: V comes from the reaction, the own method is not used (V2-MTH-031)."""
+    table = {"method": {"8": "logk_lagrange_interp"}, "interpolation": "lagrange", "interpolation_order": 1,
+             "tp_table": {"temperatures": [273.15, 373.15], "pressures": [1e5, 2e8], "logK": [1.0, 1.0, 0.0, 0.0]}}
+    change, volume, _ = defined([table], {}, OWN, tmp_path)
+    assert volume != pytest.approx(5.0)
+    assert change == pytest.approx(volume * BAR, rel=0.2)
+    assert ("X", "V2-MTH-031") in {(d.record, d.code) for d in tf.Database(str(tmp_path / "defined.json")).validate().all()}
 
 
 def test_an_own_volume_with_a_reaction_without_pressure_is_not_reported(tmp_path):

@@ -530,8 +530,8 @@ The pressure term comes from one place only:
 | A model in P: a model or table of log K in P, a volume method other than `ReactionConstantVolume`, or its reactants | no method for the pressure | The reaction and the other substances at P. V of the substance is dG/dP. |
 | Gives `dV` (also 0), with or without `ReactionConstantVolume` | no method for the pressure | A constant volume from the chain at the reference state: V0 = (dV - sum of nu_i V_i) / nu, with V_i of the record of each other substance where it gives one (the values dV was made from), else calculated. All at the pressure of the data (below), then V0 (P - Pdata), so V = V0 at every T and P. |
 | No `dV`, or another substance of the reaction has no volume | no method for the pressure | A link of the chain is missing, so no effect of P: all at the pressure of the data, V = 0 (status not defined, the note names the missing link), and G does not change with P. An unknown volume counts as 0, as in GEMS. |
-| Changes with P (any of the first two rows) | has a method for the pressure | The reaction is used; the method of the substance is not, so P does not count twice. `validate` gives V2-MTH-031. |
-| Does not change with P | has a method for the pressure, for example `ConstantVolume`, `IdealGas` or a fluid such as `PengRobinson78` | All at the pressure of the data, then that method, so dG/dP = V. |
+| A model in P (first row) | has a method for the pressure | The reaction is used; the method of the substance is not, so P does not count twice. `validate` gives V2-MTH-031. |
+| No model in P (also with `dV` and `ReactionConstantVolume`) | has a method for the pressure, for example `ConstantVolume`, `IdealGas` or a fluid such as `PengRobinson78` | The own method wins, as an own Cp does for T: all at the pressure of the data, then that method, so dG/dP = V. If `dV` gives another volume at the reference state, `validate` gives V2-MTH-032. |
 
 The pressure of the data is the largest of the reference pressure, the saturation pressure of water (the critical pressure
 above the critical temperature) and the pressure at which water has the density `rho_min` of `DataPressure.yaml`

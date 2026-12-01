@@ -405,7 +405,7 @@ struct ThermoEngine::Impl
     /// Where the effect of P on a substance defined by a reaction comes from (the chain of its volume)
     enum class ChainPressure
     {
-        Own,             ///< its own pressure method; the reaction does not change with P
+        Own,             ///< its own pressure method; the reaction has no model in P (a constant dV of the reaction is not used)
         Model,           ///< the reaction has a model in P (log K in P, a volume model), and every other species has a volume
         ConstantVolume,  ///< the reaction gives dV (also 0) and every other species has a volume at the reference state: constant V0
         None             ///< a link is missing (no dV, or a species without a volume): no effect of P, V = 0
@@ -471,8 +471,6 @@ struct ThermoEngine::Impl
     /// The properties in the form of the methods: V in m3/mol
     static auto valuesOf(const ThermoPropertiesSubstance& tps) -> model::MethodResult;
 
-    /// True if a substance defined by this reaction takes its pressure term from its own method. Else there would be two of them.
-    auto pressureFromRecord(const Substance& substance, const Reaction& reaction) const -> bool;
 
     auto thermoPropertiesReaction(double T, double &P, std::string symbol) const -> ThermoPropertiesReaction;
 

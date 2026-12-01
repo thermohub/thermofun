@@ -683,6 +683,23 @@ auto methodsCarryPressure(const ReactionRecord& record) -> bool
     return false;
 }
 
+auto methodsHavePressureModel(const ReactionRecord& record) -> bool
+{
+    for (const auto& a : record.methods)
+    {
+        if (a.method == "LogKTable")
+        {
+            if (a.table && a.table->pressures.size() >= 2)
+                return true;
+            continue;
+        }
+        const auto* spec = MethodCatalog::instance().find(a.method, OperatesOn::Reaction);
+        if (spec && (spec->depends_on == Dependence::P || spec->depends_on == Dependence::TP) && a.method != "ReactionConstantVolume")
+            return true;
+    }
+    return false;
+}
+
 auto hasOwnPressureMethod(const SubstanceRecord& record) -> bool
 {
     return std::any_of(record.methods.begin(), record.methods.end(), [](const auto& a) {

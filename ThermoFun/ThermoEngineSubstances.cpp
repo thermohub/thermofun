@@ -598,28 +598,25 @@ auto ThermoEngine::Impl::hasBaseMethod(const model::SubstanceRecord& record) -> 
 
 auto ThermoEngine::Impl::reactionPressureModel(const Reaction& reaction) const -> bool
 {
-    if (reactionFromReactants(reaction))
-        return true;
-    const auto record = reaction.record();
-    for (const auto& a : record->methods)
-    {
-        if (a.method == "LogKTable")
-        {
-            if (a.table && a.table->pressures.size() >= 2)
-                return true;
-            continue;
-        }
-        const auto* spec = model::MethodCatalog::instance().find(a.method, model::OperatesOn::Reaction);
-        if (spec && (spec->depends_on == model::Dependence::P || spec->depends_on == model::Dependence::TP) && a.method != "ReactionConstantVolume")
-            return true;
-    }
-    return false;
+    return reactionFromReactants(reaction) || model::methodsHavePressureModel(*reaction.record());
 }
 
 auto ThermoEngine::Impl::chainPressure(const Substance& substance, const Reaction& reaction, double& V0, std::string& missing) const -> ChainPressure
 {
-    if (model::hasOwnPressureMethod(*substance.record()) && !reactionCarriesPressure(reaction))
-        return ChainPressure::Own;
+    // The own pressure method of the record wins over a constant dV of the reaction (a 25 C number, usually made from the own volume), as its
+    // own Cp wins over the reaction for T; a model of the reaction in P (log K in P, a volume model) wins over the own method (V2-MTH-031).
+    const bool own = model::hasOwnPressureMethod(*substance.record());
+    const bool pressureModel = reactionPressureModel(reaction);
+    if (own && pressureModel)
+    {
+        static std::mutex mutex;
+        static std::set<std::string> warned;
+        std::lock_guard<std::mutex> lock(mutex);
+        if (warned.insert(substance.symbol()).second)
+            thfun_logger->warn("Substance {}: its record has a pressure method, but its defining reaction {} has a model of P; V is dG/dP of the "
+                               "reaction and the own pressure method is not used (give the pressure in one place only, V2-MTH-031)",
+                               substance.symbol(), reaction.symbol());
+    }
     // every other species needs a volume at the reference state of the reaction (a gas in its standard state, H+ and e- have 0): the value of
     // its record where the record gives one (the volumes dV was made from; a model such as HKF can give another value at Tr, with other Born
     // functions than those its parameters were fitted with), else the calculated one; a species defined by a reaction takes that of its chain
@@ -641,38 +638,44 @@ auto ThermoEngine::Impl::chainPressure(const Substance& substance, const Reactio
         if (v.sta.first == Reaktoro_::Status::notdefined)
         {
             missing = "V of " + symbol;
+            if (own && !pressureModel)
+                return ChainPressure::Own;
             return ChainPressure::None;
         }
         sum += nu * v.val;
     }
-    if (reactionPressureModel(reaction))
-        return ChainPressure::Model;
     const auto dV = reaction.thermoReferenceProperties().reaction_volume;  // J/bar
+    const double nu = reactants.at(substance.symbol());
+    if (own && !pressureModel)
+    {
+        // the own volume is used; a dV that gives another volume at the reference state is reported (V2-MTH-032)
+        const auto ownV = substance.thermoReferenceProperties().volume;
+        if (dV.sta.first != Reaktoro_::Status::notdefined && ownV.sta.first != Reaktoro_::Status::notdefined)
+        {
+            const double fromChain = (static_cast<double>(dV.val) - sum) / nu, ownValue = static_cast<double>(ownV.val);
+            if (std::abs(fromChain - ownValue) > 1e-3 * std::max(std::abs(ownValue), 1e-3))
+            {
+                static std::mutex mutex;
+                static std::set<std::string> warned;
+                std::lock_guard<std::mutex> lock(mutex);
+                if (warned.insert(substance.symbol()).second)
+                    thfun_logger->warn("Substance {}: its own volume {} J/bar is used; dV of its reaction {} gives {} J/bar at the reference state (V2-MTH-032)",
+                                       substance.symbol(), ownValue, reaction.symbol(), fromChain);
+            }
+        }
+        return ChainPressure::Own;
+    }
+    if (pressureModel)
+        return ChainPressure::Model;
     if (dV.sta.first == Reaktoro_::Status::notdefined)
     {
         missing = "dV of the reaction " + reaction.symbol();
         return ChainPressure::None;
     }
-    V0 = (dV.val - sum) / reactants.at(substance.symbol());
+    V0 = (static_cast<double>(dV.val) - sum) / nu;
     return ChainPressure::ConstantVolume;
 }
 
-auto ThermoEngine::Impl::pressureFromRecord(const Substance& substance, const Reaction& reaction) const -> bool
-{
-    if (!model::hasOwnPressureMethod(*substance.record()))
-        return false;
-    if (!reactionCarriesPressure(reaction))
-        return true;
-    // both give the effect of P: the reaction is used, the own term would count it twice (V2-MTH-031)
-    static std::mutex mutex;
-    static std::set<std::string> warned;
-    std::lock_guard<std::mutex> lock(mutex);
-    if (warned.insert(substance.symbol()).second)
-        thfun_logger->warn("Substance {}: its record has a pressure method, but its defining reaction {} also carries the effect of P; V is dG/dP of the "
-                           "reaction and the own pressure method is not used (give the pressure in one place only, V2-MTH-031)",
-                           substance.symbol(), reaction.symbol());
-    return false;
-}
 
 auto ThermoEngine::Impl::pressureCorrections(const Substance& substance) const -> std::shared_ptr<const model::BoundSubstance>
 {
