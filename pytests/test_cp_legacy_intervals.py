@@ -44,6 +44,13 @@ def test_one_segment_with_equal_bounds(tmp_path, T):
     assert dS == pytest.approx(100.0 * math.log(T / 298.15), abs=1e-10)
 
 
+def test_a_segment_with_equal_bounds_holds_its_own_temperature(tmp_path):
+    eng = engine(tmp_path, [segment(298.15, 298.15, 100.0)])
+    status = lambda T: eng.thermoPropertiesSubstance(T, 1e5, "Cal").gibbs_energy.sta[1]
+    assert "Outside temperature bounds" not in status(298.15)
+    assert "Outside temperature bounds" in status(300.0)
+
+
 def test_segments_without_phase_transitions(tmp_path):
     eng = engine(tmp_path, [segment(298.15, 400.0, 100.0), segment(400.0, 600.0, 120.0)])
     at, dH, dS = changes(eng, 500.0)
@@ -53,7 +60,8 @@ def test_segments_without_phase_transitions(tmp_path):
 
 
 @pytest.mark.parametrize("methods", [[segment(400.0, 300.0, 100.0)],
-                                     [segment(298.15, 298.15, 100.0), segment(298.15, 600.0, 120.0)]])
+                                     [segment(298.15, 298.15, 100.0), segment(298.15, 600.0, 120.0)],
+                                     [segment(298.15, 300.0, 100.0), segment(320.0, 600.0, 120.0)]])
 def test_other_empty_segments_stay_errors(tmp_path, methods):
     with pytest.raises(Exception, match="temperature intervals"):
         engine(tmp_path, methods).thermoPropertiesSubstance(350.0, 1e5, "Cal")

@@ -38,7 +38,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   its coefficients, as GEMS does; 2.0.0 raised "parameters not correctly defined". Every T other than that one is marked
   outside the range. Golden data: mononitrate and mononitrite of cemdata18, Fe(OH)3(mic) of PsiTDB2020.
 - **Cp segments without phase transition data** are integrated with no transition term, as a record with fewer transitions
-  than boundaries already was; 2.0.0 raised "No phase transition properties present". A record that lacks a real
+  than boundaries already was; 2.0.0 raised "No phase transition properties present". Segments with a gap
+  between them and no transition data stay an error. A record that lacks a real
   transition now gives values without it. Golden data: PuO1.5 and UO2.25 of heracles.
 - **`ThermoBatch` copied its results several times.** A list of results given to `thermoPropertiesSubstance` or
   `thermoPropertiesReaction`, and the values kept for the output, are now passed by reference. For 200 000 reaction results

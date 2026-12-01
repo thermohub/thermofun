@@ -35,7 +35,8 @@ auto segmentOf(const CpPolynomialData& data, double T, bool warn, bool& outside)
 {
     const auto n = data.intervals.size();
     for (size_t i = 0; i < n; ++i)
-        if (data.intervals[i].first <= T && data.intervals[i].second > T)
+        // a segment with equal bounds is the one T it names
+        if (data.intervals[i].first <= T && (data.intervals[i].second > T || (data.intervals[i].first == T && data.intervals[i].second == T)))
             return static_cast<int>(i);
 
     outside = true;
@@ -150,6 +151,15 @@ auto cpPolynomial(SubstanceState<Scalar>& state, const SubstanceInputs<Scalar>& 
             errorModelParameters("Cp temperature intervals", what, __LINE__, __FILE__);
             return;
         }
+
+    // without transition data the segments must join: over a gap G would not agree with H - T S
+    if (data.transitions.empty())
+        for (std::size_t i = 1; i < n; ++i)
+            if (data.intervals[i].first > data.intervals[i - 1].second)
+            {
+                errorModelParameters("Cp temperature intervals", what, __LINE__, __FILE__);
+                return;
+            }
 
     bool outside = false;
     const int k = segmentOf(data, T0, !std::is_same_v<Scalar, double> && in.seeded_parameter < 0, outside);
