@@ -79,6 +79,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   or dCp as the smallest float or double (1.18e-38, 2.2e-308). They were read as 0, so with the implementation `gems` (given
   dH and dS win) a record with only log K got log K = 0 at every T (CaSiO2(OH)2(aq) of cemd26, Am(OH)3(cr) of
   TestTHERE). They are now missing, and the method completes them at Tr: log K only gives a constant log K. An exact 0 is a value.
+- **A reaction without dH, dS or dCp takes them from the records of its substances**: the substance it defines and its other
+  substances, at the reference state, where all of them give the value (GEMS stores these and recalculates the reaction from
+  them). Only otherwise does the method complete them (log K only: constant log K). Am(OH)3(cr) of TestTHERE: dH 121.0 kJ/mol,
+  so log K changes with T; CaSiO2(OH)2(aq) of a project whose reaction was not recalculated gives the same as the recalculated
+  record (dS 288.3, dCp 423.0).
 - **A log K table with a negative interpolation order** is an error (an empty window of rows gave log K = 0, or undefined
   behaviour with a first row at P = 0).
 - **`ThermoBatch` copied its results several times.** A list of results given to `thermoPropertiesSubstance` or

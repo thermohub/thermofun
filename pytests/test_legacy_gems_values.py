@@ -71,3 +71,52 @@ def test_a_tiny_value_that_is_not_the_marker_is_a_value(tmp_path):
     # the same record with dH and dS given as (near) 0: with gems, the given values win, so dG = dH - T dS = 0 and log K = 0 at 50 C
     e = logk_only(tmp_path, 1e-20, 1e-20)
     assert abs(e.thermoPropertiesReaction(323.15, 1e5, "AB").log_equilibrium_constant.val) < 1e-6
+
+
+# - a reaction without dH, dS or dCp takes them from the records of the substance it defines and of its other substances, where all
+#   give them, as GEMS recalculates a reaction from its species (CaSiO2(OH)2(aq) of cemd26 had them only on the species)
+def defined_with_species_values(tmp_path, species_H):
+    def substance(symbol, G, H, S, Cp, reaction=None):
+        s = {"symbol": symbol, "formula": "Ca", "formula_charge": 0, "name": symbol, "Tst": 298.15, "Pst": 100000,
+             "class_": {"2": "SC_AQSOLUTE"}, "aggregate_state": {"4": "AS_AQUEOUS"},
+             "sm_gibbs_energy": {"values": [G]}, "sm_enthalpy": {"values": [H]}, "sm_entropy_abs": {"values": [S]},
+             "sm_heat_capacity_p": {"values": [Cp]}}
+        if reaction:
+            s["reaction"] = reaction
+        else:
+            s["TPMethods"] = [{"method": {"0": "cp_ft_equation"}, "m_heat_capacity_ft_coeffs": {"values": [Cp]},
+                               "limitsTP": {"lowerT": 273.15, "upperT": 1000.0}}]
+        return s
+    A = substance("A", -100000.0, -90000.0, 20.0, 30.0)
+    AB = substance("AB", -122832.168, species_H, 108.31, 452.97, reaction="AB")
+    reaction = {"symbol": "AB", "Tst": 298.15, "Pst": 100000, "TPMethods": [{"method": {"7": "logk_3_term_extrap"}}],
+                "logKr": {"values": [4.0]}, "drsm_enthalpy": {"values": [2.2250738585072014e-308]},
+                "drsm_entropy": {"values": [1.1754943508222875e-38]}, "drsm_heat_capacity_p": {"values": [1.1754943508222875e-38]},
+                "reactants": [{"coefficient": -1, "symbol": "A"}, {"coefficient": 1, "symbol": "AB"}]}
+    path = tmp_path / "defined.json"
+    path.write_text(json.dumps({"elements": [], "substances": [A, AB], "reactions": [reaction]}))
+    return tf.ThermoEngine(tf.Database(str(path)))
+
+
+@pytest.mark.parametrize("implementation", ["default", "gems"])
+def test_a_reaction_takes_missing_values_from_its_substances(tmp_path, implementation):
+    # dS = 108.31 - 20 = 88.31, dCp = 452.97 - 30 = 422.97; H of AB missing (empty marker): dH = dG + Tr dS
+    e = defined_with_species_values(tmp_path, 2.2250738585072014e-308)
+    if implementation == "gems":
+        e.preferences.method_implementation = {m: "gems" for m in GEMS_LOGK}
+    r25 = e.thermoPropertiesReaction(298.15, 1e5, "AB")
+    assert r25.log_equilibrium_constant.val == pytest.approx(4.0, abs=1e-9)
+    assert r25.reaction_entropy.val == pytest.approx(88.31, rel=1e-6)
+    assert r25.reaction_heat_capacity_cp.val == pytest.approx(422.97, rel=1e-6)
+    dG = -8.31451 * 298.15 * 2.302585093 * 4.0
+    assert r25.reaction_enthalpy.val == pytest.approx(dG + 298.15 * 88.31, rel=1e-5)
+    assert e.thermoPropertiesReaction(373.15, 1e5, "AB").log_equilibrium_constant.val != pytest.approx(4.0, abs=1e-3)
+
+
+def test_a_reaction_with_its_own_values_keeps_them(tmp_path):
+    e = defined_with_species_values(tmp_path, 2.2250738585072014e-308)
+    path = tmp_path / "defined.json"
+    doc = json.loads(path.read_text())
+    doc["reactions"][0]["drsm_entropy"] = {"values": [50.0]}
+    path.write_text(json.dumps(doc))
+    assert tf.ThermoEngine(str(path)).thermoPropertiesReaction(298.15, 1e5, "AB").reaction_entropy.val == pytest.approx(50.0)

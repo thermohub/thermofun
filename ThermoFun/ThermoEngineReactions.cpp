@@ -19,10 +19,60 @@ auto ThermoEngine::Impl::boundReaction(const Reaction& reaction) const -> std::s
     const auto it = bound_cache->reactions.find(record.get());
     if (it != bound_cache->reactions.end())
         return it->second;
-    auto bound = model::canBindReaction(*record, &database.methods()) ? model::bindReaction(withImplementations(record), &database.methods(), physics().R) : nullptr;
+    auto bound = model::canBindReaction(*record, &database.methods()) ? model::bindReaction(withImplementations(withValuesFromSubstances(record)), &database.methods(), physics().R) : nullptr;
     bound_cache->reactions[record.get()] = bound;
     bound_cache->reaction_records.push_back(record);
     return bound;
+}
+
+auto ThermoEngine::Impl::withValuesFromSubstances(std::shared_ptr<const model::ReactionRecord> record) const -> std::shared_ptr<const model::ReactionRecord>
+{
+    using model::PropertyName;
+    using model::ReactionPropertyName;
+    const auto& props = record->reaction_properties;
+    const bool needH = !props.count(ReactionPropertyName::dH), needS = !props.count(ReactionPropertyName::dS), needCp = !props.count(ReactionPropertyName::dCp);
+    if (!(needH || needS || needCp) || record->stoichiometry.empty())
+        return record;
+    // the substance the reaction defines
+    std::shared_ptr<const model::SubstanceRecord> defined;
+    for (const auto& [symbol, nu] : record->stoichiometry)
+        if (database.containsSubstance(symbol))
+            if (auto r = database.getSubstance(symbol).record(); r && r->defining_reaction == record->symbol)
+                defined = r;
+    if (!defined)
+        return record;
+    // sum of nu_i X_i over all substances of the reaction, if every record gives X (an empty marker of GEMS is no value)
+    auto sumOf = [&](PropertyName name) -> std::optional<double> {
+        double sum = 0.0;
+        for (const auto& [symbol, nu] : record->stoichiometry)
+        {
+            if (!database.containsSubstance(symbol))
+                return std::nullopt;
+            const auto r = database.getSubstance(symbol).record();
+            const auto it = r->standard_state_properties.find(name);
+            if (it == r->standard_state_properties.end() || (it->second.value != 0.0 && std::abs(it->second.value) < 1e-30))
+                return std::nullopt;
+            sum += nu * it->second.value;
+        }
+        return sum;
+    };
+    auto out = std::make_shared<model::ReactionRecord>(*record);
+    auto fill = [&](bool need, ReactionPropertyName to, PropertyName from) {
+        if (!need)
+            return;
+        if (const auto sum = sumOf(from))
+        {
+            model::Quantity q;
+            q.value = *sum;
+            out->reaction_properties[to] = q;
+        }
+    };
+    fill(needH, ReactionPropertyName::dH, PropertyName::H);
+    fill(needS, ReactionPropertyName::dS, PropertyName::S);
+    fill(needCp, ReactionPropertyName::dCp, PropertyName::Cp);
+    if (out->reaction_properties.size() == record->reaction_properties.size())
+        return record;
+    return out;
 }
 
 auto ThermoEngine::Impl::thermoPropertiesReaction(double T, double &P, std::string symbol) const -> ThermoPropertiesReaction

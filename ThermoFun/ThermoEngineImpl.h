@@ -203,6 +203,9 @@ struct ThermoEngine::Impl
     /// A record with the implementations of the preferences
     auto withImplementations(std::shared_ptr<const model::SubstanceRecord> record) const -> std::shared_ptr<const model::SubstanceRecord>;
     auto withImplementations(std::shared_ptr<const model::ReactionRecord> record) const -> std::shared_ptr<const model::ReactionRecord>;
+    /// A missing dH, dS or dCp of a reaction from the values of the records of the substance it defines and of its other substances at the
+    /// reference state, where all of them give it (GEMS stores them, and recalculates the reaction from them). Else the method completes it.
+    auto withValuesFromSubstances(std::shared_ptr<const model::ReactionRecord> record) const -> std::shared_ptr<const model::ReactionRecord>;
 
     /// The sum of the entropies of the elements of a formula, for a change of the energy reference. A value that a record of the
     /// database does not give comes from the element table of ChemicalFun, with a warning.
