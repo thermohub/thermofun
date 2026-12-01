@@ -402,6 +402,8 @@ struct ThermoEngine::Impl
 
     /// True if the properties of a reaction change with P: from a model of log K, from a method of its volume with a volume that is not 0, or from its species
     auto reactionCarriesPressure(const Reaction& reaction) const -> bool;
+    /// True if neither the reaction nor the record of a substance defined by it gives the effect of P: the substance then has V = 0, and G does not change with P
+    auto withoutPressure(const Substance& substance, const Reaction& reaction) const -> bool;
 
     /// True if a substance is calculated from its defining reaction, by its record and the sources.
     auto comesFromReaction(const Substance& substance) const -> bool;

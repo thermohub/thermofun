@@ -38,13 +38,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **Legacy files: a record that is not a gas does not get the ideal gas volume** (LEG-QRK-014). GEMS exports write `mv_pvnrt`
   into records of surface species and other non-gases. 2.0.0 gave them V = RT/P (0.0248 m3/mol at 25 C, 1 bar), and a
   substance defined by a reaction with them took it over. GEMS and ThermoFun 0.x use the method only for a gas.
-- **A volume of reaction that no pressure method uses is not defined** (V2-MTH-030). A reaction with log K (or constant
-  properties) and dV, but no method in P, gave V = dV of the record while its G did not change with P; a substance
-  defined by it got V = (dV - sum of the others) / nu, which was not dG/dP either (Al(OH)4- of PCCEM26: -0.9 cm3/mol,
-  dG/dP 27 cm3/mol; HKF 46 cm3/mol). V of the reaction and of the substance is now not defined, U and A lose the P dV term,
-  and a warning names the reaction. G, H, S and Cp do not change. A volume is used when the reaction has
-  `ReactionConstantVolume` or `ReactionVolumePolynomial`, or the substance its own volume method (`ConstantVolume`, HKF88).
-  Golden data: reaction_volume of 11 reactions of aq17, 2 of each test database, 3 synthetic records.
+- **No volume in the chain, no effect of P** (V2-MTH-030). A substance defined by a reaction that does not change with P
+  (log K or constant properties, no method in P), and without a volume method of its own, is now at the pressure of the
+  data with V = 0 (status not defined), and its G does not change with P: an unknown volume counts as 0, as in GEMS, and
+  does not add to the volume of its phase. Before, its V and the change of G with P came from the other species of the
+  reaction (Al(OH)4- of PCCEM26: 27 cm3/mol; H4SiO4@ of the test database 52 cm3/mol), and a dV given on such a reaction
+  was copied to V of the reaction although G did not use it (Al(OH)4-: -0.9 cm3/mol). V of the reaction is now not defined
+  (0), U and A lose the P dV term, and a warning names the reaction. At 1 bar (Psat above 100 C) G, H, S and Cp do not
+  change; at other pressures they are those at the data pressure. A volume is used when the reaction has
+  `ReactionConstantVolume` or `ReactionVolumePolynomial` (or a model or table of log K in P), or the substance its own
+  volume method (`ConstantVolume`, HKF88). Golden data: reaction_volume of 11 reactions of aq17, the Meionite-Ca reaction,
+  9 aqueous species of mines16, PuO2(coll,hyd) of psinagra-12-07, and species of the PsiTDB2020 subset.
 - **A gas among the reactants of a defining reaction is in its standard state**, the pure ideal gas at p0, as log K has it:
   no RT ln(P/p0), no RT ln(phi), and no volume. With the default gas options of 2.0, the gas came in at P (at the data
   pressure, Psat above 100 C, for a substance with its own volume): HgCO3(aq) of PsiTDB2020 (from CO2(g)) had
@@ -62,6 +66,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   between them and no transition data stay an error, as does a reference temperature above the first segment (the
   integration starts at Tr with the first segment). A record that lacks a real
   transition now gives values without it. Golden data: PuO1.5 and UO2.25 of heracles.
+- **A log K table with a negative interpolation order** is an error (an empty window of rows gave log K = 0, or undefined
+  behaviour with a first row at P = 0).
 - **`ThermoBatch` copied its results several times.** A list of results given to `thermoPropertiesSubstance` or
   `thermoPropertiesReaction`, and the values kept for the output, are now passed by reference. For 200 000 reaction results
   written to one property grid, the peak memory goes from about 2.5 GB to 1.8 GB. The output does not change.

@@ -220,8 +220,9 @@ auto ThermoEngine::Impl::substanceDerivative(double T, double& P, const Substanc
         const Reaction reaction = database.getReaction(substance.reactionSymbol());
         const model::DefiningReactionGuard no_cycle(symbol);
         const bool ownTerm = pressureFromRecord(substance, reaction);
+        const bool noPressure = withoutPressure(substance, reaction);
         double Pdata = dataPressure(T, substance);
-        const bool fromData = ownTerm;
+        const bool fromData = ownTerm || noPressure;
         double& Pcalc = fromData ? Pdata : P;
         const auto r = reactionDerivative(T, Pcalc, reaction, ref);
         d = {r.reaction_gibbs_energy.val, r.reaction_enthalpy.val, r.reaction_entropy.val, r.reaction_heat_capacity_cp.val, r.reaction_volume.val};
@@ -253,6 +254,8 @@ auto ThermoEngine::Impl::substanceDerivative(double T, double& P, const Substanc
         d.S /= nu;
         d.Cp /= nu;
         d.V /= nu;
+        if (noPressure)
+            d.V = 0.0;  // see reacDCthermoProperties: no volume, no effect of P
         if (ownTerm)
         {
             // see reacDCthermoProperties

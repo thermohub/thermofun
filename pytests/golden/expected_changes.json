@@ -16543,6 +16543,125 @@
         "Fe(OH)3(mic)"
       ],
       "reason": "One Cp segment with lower bound = upper bound: the record is calculated with its coefficients (as GEMS), the baseline raised an error. Test: pytests/test_cp_legacy_intervals.py."
+    },
+    {
+      "database": "mines16-thermofun",
+      "variant": "berman",
+      "kind": "substances",
+      "records": [
+        "Sn(Cl)+",
+        "Sn(Cl)2@",
+        "Sn(Cl)3-",
+        "ZrF(OH)3@",
+        "ZrF+3",
+        "ZrF2(OH)2@",
+        "ZrF2+2",
+        "ZrF3+",
+        "ZrF4@"
+      ],
+      "reason": "No volume in the chain: the substance is defined by a reaction with log K only (no method in P) and has no pressure method of its own, so it has no effect of P: all at the data pressure, V = 0 (as an unknown volume in GEMS), G does not change with P. Before, its V and the P dependence of G came from the other species of the reaction. Test: pytests/test_gas_methods.py."
+    },
+    {
+      "database": "mines16-thermofun",
+      "variant": "default",
+      "kind": "substances",
+      "records": [
+        "Sn(Cl)+",
+        "Sn(Cl)2@",
+        "Sn(Cl)3-",
+        "ZrF(OH)3@",
+        "ZrF+3",
+        "ZrF2(OH)2@",
+        "ZrF2+2",
+        "ZrF3+",
+        "ZrF4@"
+      ],
+      "reason": "No volume in the chain: the substance is defined by a reaction with log K only (no method in P) and has no pressure method of its own, so it has no effect of P: all at the data pressure, V = 0 (as an unknown volume in GEMS), G does not change with P. Before, its V and the P dependence of G came from the other species of the reaction. Test: pytests/test_gas_methods.py."
+    },
+    {
+      "database": "mines16-thermofun",
+      "variant": "errors",
+      "kind": "substances",
+      "records": [
+        "Sn(Cl)+",
+        "Sn(Cl)2@",
+        "Sn(Cl)3-",
+        "ZrF(OH)3@",
+        "ZrF+3",
+        "ZrF2(OH)2@",
+        "ZrF2+2",
+        "ZrF3+",
+        "ZrF4@"
+      ],
+      "reason": "No volume in the chain: the substance is defined by a reaction with log K only (no method in P) and has no pressure method of its own, so it has no effect of P: all at the data pressure, V = 0 (as an unknown volume in GEMS), G does not change with P. Before, its V and the P dependence of G came from the other species of the reaction. Test: pytests/test_gas_methods.py."
+    },
+    {
+      "database": "mines16-thermofun",
+      "variant": "gas",
+      "kind": "substances",
+      "records": [
+        "Sn(Cl)+",
+        "Sn(Cl)2@",
+        "Sn(Cl)3-",
+        "ZrF(OH)3@",
+        "ZrF+3",
+        "ZrF2(OH)2@",
+        "ZrF2+2",
+        "ZrF3+",
+        "ZrF4@"
+      ],
+      "reason": "No volume in the chain: the substance is defined by a reaction with log K only (no method in P) and has no pressure method of its own, so it has no effect of P: all at the data pressure, V = 0 (as an unknown volume in GEMS), G does not change with P. Before, its V and the P dependence of G came from the other species of the reaction. Test: pytests/test_gas_methods.py."
+    },
+    {
+      "database": "mines16-thermofun",
+      "variant": "steam",
+      "kind": "substances",
+      "records": [
+        "Sn(Cl)+",
+        "Sn(Cl)2@",
+        "Sn(Cl)3-",
+        "ZrF(OH)3@",
+        "ZrF+3",
+        "ZrF2(OH)2@",
+        "ZrF2+2",
+        "ZrF3+",
+        "ZrF4@"
+      ],
+      "reason": "No volume in the chain: the substance is defined by a reaction with log K only (no method in P) and has no pressure method of its own, so it has no effect of P: all at the data pressure, V = 0 (as an unknown volume in GEMS), G does not change with P. Before, its V and the P dependence of G came from the other species of the reaction. Test: pytests/test_gas_methods.py."
+    },
+    {
+      "database": "pytests--Substances--Gases--mines16-thermofun",
+      "variant": "default",
+      "kind": "substances",
+      "records": [
+        "Sn(Cl)+",
+        "Sn(Cl)2@",
+        "Sn(Cl)3-",
+        "ZrF(OH)3@",
+        "ZrF+3",
+        "ZrF2(OH)2@",
+        "ZrF2+2",
+        "ZrF3+",
+        "ZrF4@"
+      ],
+      "reason": "No volume in the chain: the substance is defined by a reaction with log K only (no method in P) and has no pressure method of its own, so it has no effect of P: all at the data pressure, V = 0 (as an unknown volume in GEMS), G does not change with P. Before, its V and the P dependence of G came from the other species of the reaction. Test: pytests/test_gas_methods.py."
+    },
+    {
+      "database": "pytests--Substances--Gases--mines16-thermofun",
+      "variant": "gas",
+      "kind": "substances",
+      "records": [
+        "Sn(Cl)+",
+        "Sn(Cl)2@",
+        "Sn(Cl)3-",
+        "ZrF(OH)3@",
+        "ZrF+3",
+        "ZrF2(OH)2@",
+        "ZrF2+2",
+        "ZrF3+",
+        "ZrF4@"
+      ],
+      "reason": "No volume in the chain: the substance is defined by a reaction with log K only (no method in P) and has no pressure method of its own, so it has no effect of P: all at the data pressure, V = 0 (as an unknown volume in GEMS), G does not change with P. Before, its V and the P dependence of G came from the other species of the reaction. Test: pytests/test_gas_methods.py."
     }
   ]
 }

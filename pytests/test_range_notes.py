@@ -100,7 +100,8 @@ def test_inside_the_range_reactions_and_derived_records_have_no_notes():
     e = engine_with_reactions()
     ranges = lambda notes: [n for n in notes if n.kind == tf.Note.Kind.Range]
     assert ranges(e.thermoPropertiesReaction(1273.15, 5e8, "RB").info.notes) == []
-    assert ranges(e.thermoPropertiesSubstance(1273.15, 5e8, "Z").info.notes) == []
+    # Z has no volume (log K only): it is at the data pressure, so at 1273 K below the density range of HKF; at 573 K it is inside
+    assert ranges(e.thermoPropertiesSubstance(573.15, 5e8, "Z").info.notes) == []
 
 
 def engine_with_a_record_that_has_only_G():

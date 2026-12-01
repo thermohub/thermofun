@@ -596,6 +596,11 @@ auto ThermoEngine::Impl::hasBaseMethod(const model::SubstanceRecord& record) -> 
     });
 }
 
+auto ThermoEngine::Impl::withoutPressure(const Substance& substance, const Reaction& reaction) const -> bool
+{
+    return !model::hasOwnPressureMethod(*substance.record()) && !reactionCarriesPressure(reaction);
+}
+
 auto ThermoEngine::Impl::pressureFromRecord(const Substance& substance, const Reaction& reaction) const -> bool
 {
     if (!model::hasOwnPressureMethod(*substance.record()))
@@ -658,10 +663,13 @@ auto ThermoEngine::Impl::reacDCthermoProperties(double T, double &P, Substance s
     // A record that gives its own pressure term, and a reaction that does not: all at the pressure of the data of the reaction, then that term. Else all at P.
     // Not the other species at P and then the term: their pressure effect would come into the substance twice.
     const bool ownTerm = pressureFromRecord(subst, reaction);
-    if (ownTerm && P == 0.0 && T < waterCriticalT() && database.containsSubstance(solvent_in_use))
+    // No volume anywhere in the chain (the reaction does not change with P, the record has no pressure method): no effect of P at all.
+    // All at the pressure of the data, V = 0, as an unknown volume is 0 in GEMS and G does not change with P (consistent).
+    const bool noPressure = withoutPressure(subst, reaction);
+    const bool fromData = ownTerm || noPressure;
+    if (fromData && P == 0.0 && T < waterCriticalT() && database.containsSubstance(solvent_in_use))
         cachedSolvent(T, P, solvent_in_use, -1);  // the saturation pressure
     double Pdata = dataPressure(T, subst);
-    const bool fromData = ownTerm;
     double& Pcalc = fromData ? Pdata : P;  // the calculation writes the saturation pressure to P
 
     tpr = cachedReaction(T, Pcalc, reactionSymbol);
@@ -708,6 +716,24 @@ auto ThermoEngine::Impl::reacDCthermoProperties(double T, double &P, Substance s
                 }
         return result;
     };
+    if (noPressure)
+    {
+        const auto before = routeValues(tps);
+        for (auto* field : fields(tps))
+            field->ddp = 0.0;  // the values of the data do not change with P
+        tps.volume = Reaktoro_::ThermoProperty();
+        const Note note{Note::Kind::Undefined, Note::Severity::Hard, "",
+                        "no volume: neither the reaction " + reactionSymbol + " nor the record gives the effect of P, so V = 0 and G does not change with P", {}, {"V"}};
+        addNote(tps.info.notes, note);
+        tps.volume.info.notes = {note};
+        tps.volume.sta.second = render(tps.volume.info.notes, "V");
+        // U = H - P V and A = U - T S = G with V = 0
+        tps.internal_energy = tps.enthalpy;
+        tps.helmholtz_energy = tps.gibbs_energy;
+        if (const auto change = routeValues(tps) - before; !change.isZero())
+            route.conversions.push_back({"no_volume", "", change});
+        return withNotes(tps);
+    }
     if (!ownTerm)
         return withNotes(tps);
 
