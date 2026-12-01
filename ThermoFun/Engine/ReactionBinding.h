@@ -11,7 +11,6 @@
 
 #include <ThermoFun/Methods/Reactions/ReactionMethods.h>
 #include <ThermoFun/Model/ReactionRecord.h>
-#include <ThermoFun/Model/SubstanceRecord.h>
 
 namespace ThermoFun::model {
 
@@ -34,13 +33,6 @@ auto bindReaction(std::shared_ptr<const ReactionRecord> record, const std::map<s
 /// True if the base method copies a volume of the record that no method uses: no volume method, G does not change with P,
 /// and V is given and not 0. Then V is not defined, and U and A have no P V term (V2-MTH-030). tpr: the result of the base method.
 auto volumeUnused(const BoundReaction& bound, const ThermoPropertiesReaction& tpr) -> bool;
-
-/// True if the methods of the record carry the effect of P: a log K table in T and P, a model of log K in P, or a volume
-/// method with a volume of reaction. Then a substance defined by the reaction takes its V from the reaction (dG/dP), not from its own record.
-auto methodsCarryPressure(const ReactionRecord& record) -> bool;
-
-/// True if the record of a substance has its own pressure term: a method in P that is not a base method (ConstantVolume, ...)
-auto hasOwnPressureMethod(const SubstanceRecord& record) -> bool;
 
 /// The properties of a bound reaction at T (K) and P (Pa). solvent: if the methods need it.
 auto executeReaction(const BoundReaction& bound, double T, double P, const PropertiesSolvent* solvent) -> ThermoPropertiesReaction;

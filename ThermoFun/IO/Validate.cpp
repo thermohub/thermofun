@@ -14,7 +14,6 @@
 
 #include <ThermoFun/Common/PhysicalConstants.h>
 #include <ThermoFun/Methods/MethodCatalog.h>
-#include <ThermoFun/Engine/ReactionBinding.h>
 
 namespace ThermoFun::model {
 
