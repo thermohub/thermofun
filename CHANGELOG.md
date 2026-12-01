@@ -25,6 +25,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   The volume of the reaction is dG/dP of the table; H, S and Cp follow from dlog K/dT, also where the first row moves with T. A substance
   defined by such a reaction takes its change with P from the table only. Legacy files: `tp_table` now gives its `logK`
   column, and an entry gives `interpolation` and `interpolation_order`; the legacy writer writes them.
+- **Warning V2-MTH-031**: a substance defined by a reaction has its own pressure method (`ConstantVolume`, HKF88), and the
+  reaction carries the effect of P too (a volume method with dV, a model of log K in P, a log K table in P). V then comes
+  from the reaction and the own method is not used, as before; `validate()` reports it and the engine warns once per substance.
+  Give the effect of P in one place.
 
 ### Changed
 
