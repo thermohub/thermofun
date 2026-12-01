@@ -65,3 +65,17 @@ def test_segments_without_phase_transitions(tmp_path):
 def test_other_empty_segments_stay_errors(tmp_path, methods):
     with pytest.raises(Exception, match="temperature intervals"):
         engine(tmp_path, methods).thermoPropertiesSubstance(350.0, 1e5, "Cal")
+
+
+def test_the_reference_temperature_above_the_first_segment_is_an_error(tmp_path):
+    """The integration starts at Tr with the first segment: Tr = 500 K beyond its end at 400 K would shift H and S at Tr."""
+    with open(DB) as f:
+        d = json.load(f)
+    cal = next(s for s in d["substances"] if s["symbol"] == "Cal")
+    cal["Tst"] = 500.0
+    cal["TPMethods"] = [segment(298.15, 400.0, 100.0), segment(400.0, 600.0, 120.0)]
+    cal.pop("m_phase_trans_props", None)
+    path = tmp_path / "db.json"
+    path.write_text(json.dumps(d))
+    with pytest.raises(Exception, match="reference temperature is above the first segment"):
+        tf.ThermoEngine(str(path)).thermoPropertiesSubstance(500.0, 1e5, "Cal")

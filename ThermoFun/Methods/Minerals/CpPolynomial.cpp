@@ -161,6 +161,14 @@ auto cpPolynomial(SubstanceState<Scalar>& state, const SubstanceInputs<Scalar>& 
                 return;
             }
 
+    // the integration starts at Tr with the coefficients of the first segment: Tr above its upper bound would integrate back
+    // over the next segment with the wrong coefficients, and H and S at Tr would not be the reference values
+    if (n > 1 && in.reference.T > data.intervals[0].second)
+    {
+        errorModelParameters("Cp temperature intervals", what + ": the reference temperature is above the first segment", __LINE__, __FILE__);
+        return;
+    }
+
     bool outside = false;
     const int k = segmentOf(data, T0, !std::is_same_v<Scalar, double> && in.seeded_parameter < 0, outside);
     if (k < 0)
