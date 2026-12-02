@@ -406,3 +406,21 @@ reactions:
     db.setSubstance(s)
     assert tf.ThermoEngine(db).thermoPropertiesSubstance(373.15, 1e5, "X").gibbs_energy.val == direct
     assert tf.Substance(s.jsonString()).thermoCalculationType() == tf.SubstanceThermoCalculationType.DCOMP
+
+
+
+@pytest.mark.parametrize("method_first", [True, False])
+def test_the_ideal_gas_volume_does_not_depend_on_the_order_of_the_setters(method_first):
+    s = constant_substance(tf.MethodGenEoS_Thrift.CTPM_CPT)
+    parameters = tf.ThermoParametersSubstance()
+    parameters.Cp_coeff = [[100.0]]
+    parameters.temperature_intervals = [[273.15, 2000.0]]
+    if method_first:
+        s.setMethod_P(tf.MethodCorrP_Thrift.CPM_OFF)
+    s.setSubstanceClass(tf.SubstanceClass.GASFLUID)
+    s.setAggregateState(tf.AggregateState.GAS)
+    s.setThermoParameters(parameters)
+    if not method_first:
+        s.setMethod_P(tf.MethodCorrP_Thrift.CPM_OFF)
+    p = engine_with(s).thermoPropertiesSubstance(500.0, 1e6, "X")
+    assert p.volume.val == pytest.approx(8.31451 * 500.0 / 1e6, rel=1e-3)

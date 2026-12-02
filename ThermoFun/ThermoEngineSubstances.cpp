@@ -3,6 +3,8 @@
 
 // The properties of substances and of the solvent, in the canonical convention.
 
+#include <mutex>
+#include <set>
 #include "ThermoEngineImpl.h"
 #include <ThermoFun/Common/OutsideRange.h>
 #include <ThermoFun/Methods/Water/Reaktoro/WaterUtils.hpp>
@@ -27,13 +29,21 @@ auto ThermoEngine::Impl::sourceOf(const std::map<std::string, model::PropertySou
 auto ThermoEngine::Impl::withImplementations(std::shared_ptr<const model::SubstanceRecord> record) const -> std::shared_ptr<const model::SubstanceRecord>
 {
     record = model::withParameterSets(std::move(record), database.parameterSets());
-    if (preferences.method_implementation.empty())
+    if (preferences.method_implementation.empty() && preferences.method_parameters.empty())
         return record;
     auto copy = std::make_shared<model::SubstanceRecord>(*record);
     for (const auto& [id, implementation] : preferences.method_implementation)
-        for (auto& a : copy->methods)
-            if (a.method == model::MethodCatalog::instance().find(id)->id)
-                a.implementation = implementation;
+        if (const auto* spec = model::MethodCatalog::instance().find(id))   // checkPreferences rejects an unknown id
+            for (auto& a : copy->methods)
+                if (a.method == spec->id)
+                    a.implementation = implementation;
+    // the model parameters of the preferences replace those the parameter sets gave
+    for (const auto& [id, values] : preferences.method_parameters)
+        if (const auto* spec = model::MethodCatalog::instance().find(id))
+            for (auto& a : copy->methods)
+                if (a.method == spec->id)
+                    for (const auto& [name, value] : values)
+                        a.parameters[name].value = value;
     return copy;
 }
 
@@ -41,13 +51,21 @@ auto ThermoEngine::Impl::withImplementations(std::shared_ptr<const model::Substa
 auto ThermoEngine::Impl::withImplementations(std::shared_ptr<const model::ReactionRecord> record) const -> std::shared_ptr<const model::ReactionRecord>
 {
     record = model::withParameterSets(std::move(record), database.parameterSets());
-    if (preferences.method_implementation.empty())
+    if (preferences.method_implementation.empty() && preferences.method_parameters.empty())
         return record;
     auto copy = std::make_shared<model::ReactionRecord>(*record);
     for (const auto& [id, implementation] : preferences.method_implementation)
-        for (auto& a : copy->methods)
-            if (a.method == model::MethodCatalog::instance().find(id)->id)
-                a.implementation = implementation;
+        if (const auto* spec = model::MethodCatalog::instance().find(id))   // checkPreferences rejects an unknown id
+            for (auto& a : copy->methods)
+                if (a.method == spec->id)
+                    a.implementation = implementation;
+    // the model parameters of the preferences replace those the parameter sets gave
+    for (const auto& [id, values] : preferences.method_parameters)
+        if (const auto* spec = model::MethodCatalog::instance().find(id))
+            for (auto& a : copy->methods)
+                if (a.method == spec->id)
+                    for (const auto& [name, value] : values)
+                        a.parameters[name].value = value;
     return copy;
 }
 
@@ -113,7 +131,27 @@ auto ThermoEngine::Impl::boundSolvent(const Substance& substance) const -> std::
 
 auto ThermoEngine::Impl::substanceOptions() const -> model::SubstanceOptions
 {
+    if (gasStandardState())
+        return {false, true, physics().R};
     return {preferences.apply_pressure_correction_to_gas_props, preferences.cancel_fugacity_coefficient_in_gas_props, physics().R};
+}
+
+auto ThermoEngine::Impl::gasStandardState() -> bool&
+{
+    thread_local bool on = false;
+    return on;
+}
+
+auto ThermoEngine::Impl::standardStateOfGas(double T, const std::string& symbol) const -> ThermoPropertiesSubstance
+{
+    const GasStandardStateScope scope;
+    double p0 = database.getSubstance(symbol).referenceP();
+    auto tps = cachedSubstance(T, p0, symbol);
+    for (auto* field : {&tps.gibbs_energy, &tps.enthalpy, &tps.entropy, &tps.heat_capacity_cp, &tps.heat_capacity_cv,
+                        &tps.internal_energy, &tps.helmholtz_energy})
+        field->ddp = 0.0;
+    tps.volume.val = tps.volume.ddt = tps.volume.ddp = 0.0;  // dG/dP of the standard state
+    return tps;
 }
 
 /// The result of the executor in the form of the old engine: V in J/bar, and the status of each property
@@ -491,18 +529,7 @@ auto ThermoEngine::Impl::reactionCarriesPressure(const Reaction& reaction) const
     const auto record = reaction.record();
     if (reactionFromReactants(reaction))
         return true;  // its species do
-    const auto volume = record->reaction_properties.find(model::ReactionPropertyName::dV);
-    const bool hasVolume = volume != record->reaction_properties.end() && volume->second.value != 0.0;
-    for (const auto& a : record->methods)
-    {
-        const auto* spec = model::MethodCatalog::instance().find(a.method, model::OperatesOn::Reaction);
-        if (!spec || (spec->depends_on != model::Dependence::P && spec->depends_on != model::Dependence::TP))
-            continue;
-        // a model of log K has P in it; a method of the volume works on the reference volume of the reaction
-        if (spec->reaction_contributes_to.base || hasVolume)
-            return true;
-    }
-    return false;
+    return model::methodsCarryPressure(*record);
 }
 
 auto ThermoEngine::Impl::dataPressure(double T, const Substance& substance) const -> double
@@ -527,19 +554,7 @@ auto ThermoEngine::Impl::saturationPressure(double T) const -> double
         cachedSolvent(T, P, solvent_in_use, -1);  // the water model writes its saturation pressure to P
         return P;
     }
-    static const auto curve = [] {
-        const auto& c = model::builtinModelParameters("WaterSaturation")->parameters;
-        WaterSaturationModelParameters s;
-        for (int i = 1; i <= 6; ++i)
-        {
-            s.a.push_back(c.at("sat_a" + std::to_string(i)).value);
-            s.b.push_back(c.at("sat_b" + std::to_string(i)).value);
-            s.c.push_back(c.at("sat_c" + std::to_string(i)).value);
-        }
-        s.Tcr = c.at("Tcr").value; s.Pcr = c.at("Pcr").value; s.Dcr = c.at("Dcr").value; s.M = c.at("M").value;
-        return s;
-    }();
-    return static_cast<double>(waterSaturatedPressureWagnerPruss(real(T), curve));
+    return waterSaturatedPressureBuiltin(T);
 }
 
 auto ThermoEngine::Impl::pressureAtDensity(double T, double rho, double P) const -> double
@@ -581,15 +596,109 @@ auto ThermoEngine::Impl::hasBaseMethod(const model::SubstanceRecord& record) -> 
     });
 }
 
-auto ThermoEngine::Impl::pressureFromRecord(const Substance& substance, const Reaction& reaction) const -> bool
+auto ThermoEngine::Impl::reactionPressureModel(const Reaction& reaction) const -> bool
 {
-    const auto& methods = substance.record()->methods;
-    const bool own = std::any_of(methods.begin(), methods.end(), [](const auto& a) {
-        const auto* spec = model::MethodCatalog::instance().find(a.method, model::OperatesOn::Substance);
-        return spec && !spec->contributes_to.base && (spec->depends_on == model::Dependence::P || spec->depends_on == model::Dependence::TP);
-    });
-    return own && !reactionCarriesPressure(reaction);
+    return reactionFromReactants(reaction) || model::methodsHavePressureModel(*reaction.record());
 }
+
+auto ThermoEngine::Impl::chainVolume(const Substance& other, double Tr, double Pr, bool& fromRecord) const -> Reaktoro_::ThermoProperty
+{
+    const auto own = cachedSubstance(Tr, Pr, other.symbol()).volume;
+    const auto recorded = other.thermoReferenceProperties().volume;
+    fromRecord = own.sta.first == Reaktoro_::Status::calculated && !kindOf(other).isReacDC && recorded.sta.first != Reaktoro_::Status::notdefined;
+    return fromRecord ? recorded : own;
+}
+
+auto ThermoEngine::Impl::noVolume(const Substance& substance, double& V0) const -> ChainPressure
+{
+    // with the fallback to the record, the volume of the record is used as a constant volume, so V, G, U and A stay consistent
+    if (preferences.fallback_to_reference_properties)
+        if (const auto v = substance.thermoReferenceProperties().volume; v.sta.first != Reaktoro_::Status::notdefined)
+        {
+            V0 = static_cast<double>(v.val);
+            return ChainPressure::RecordVolume;
+        }
+    return ChainPressure::None;
+}
+
+auto ThermoEngine::Impl::chainPressure(const Substance& substance, const Reaction& reaction, double& V0, std::string& missing) const -> ChainPressure
+{
+    // The own pressure method of the record wins over a constant dV of the reaction (a 25 C number, usually made from the own volume), as its
+    // own Cp wins over the reaction for T; a model of the reaction in P (log K in P, a volume model) wins over the own method (V2-MTH-031).
+    const bool own = model::hasOwnPressureMethod(*substance.record());
+    const bool pressureModel = reactionPressureModel(reaction);
+    if (own && pressureModel)
+    {
+        static std::mutex mutex;
+        static std::set<std::string> warned;
+        std::lock_guard<std::mutex> lock(mutex);
+        if (warned.insert(substance.symbol()).second)
+            thfun_logger->warn("Substance {}: its record has a pressure method, but its defining reaction {} has a model of P; V is dG/dP of the "
+                               "reaction and the own pressure method is not used (give the pressure in one place only, V2-MTH-031)",
+                               substance.symbol(), reaction.symbol());
+    }
+    // every other species needs a volume at the reference state of the reaction (a gas in its standard state, H+ and e- have 0): the value of
+    // its record where the record gives one (the volumes dV was made from; a model such as HKF can give another value at Tr, with other Born
+    // functions than those its parameters were fitted with), else the calculated one; a species defined by a reaction takes that of its chain
+    const double Tr = reaction.referenceT();
+    double sum = 0.0, scale = 0.0;
+    const auto reactants = reaction.reactants();
+    for (const auto& [symbol, nu] : reactants)
+    {
+        if (symbol == substance.symbol())
+            continue;
+        const auto other = database.getSubstance(symbol);
+        const auto kind = kindOf(other);
+        if (other.aggregateState() == AggregateState::type::GAS || kind.isHydrogen || kind.isElectron)
+            continue;
+        bool fromRecord = false;
+        const auto v = chainVolume(other, Tr, reaction.referenceP(), fromRecord);
+        if (v.sta.first == Reaktoro_::Status::notdefined)
+        {
+            missing = "V of " + symbol;
+            if (own && !pressureModel)
+                return ChainPressure::Own;
+            return noVolume(substance, V0);
+        }
+        sum += nu * v.val;
+        scale += std::abs(nu * static_cast<double>(v.val));
+    }
+    const auto dV = reaction.thermoReferenceProperties().reaction_volume;  // J/bar
+    const double nu = reactants.at(substance.symbol());
+    if (own && !pressureModel)
+    {
+        // the own volume is used; a dV that gives another volume at the reference state is reported (V2-MTH-032)
+        const auto ownV = substance.thermoReferenceProperties().volume;
+        if (dV.sta.first != Reaktoro_::Status::notdefined && ownV.sta.first != Reaktoro_::Status::notdefined)
+        {
+            const double fromChain = (static_cast<double>(dV.val) - sum) / nu, ownValue = static_cast<double>(ownV.val);
+            if (std::abs(fromChain - ownValue) > 1e-3 * std::max(std::abs(ownValue), 1e-3))
+            {
+                static std::mutex mutex;
+                static std::set<std::string> warned;
+                std::lock_guard<std::mutex> lock(mutex);
+                if (warned.insert(substance.symbol()).second)
+                    thfun_logger->warn("Substance {}: its own volume {} J/bar is used; dV of its reaction {} gives {} J/bar at the reference state (V2-MTH-032)",
+                                       substance.symbol(), ownValue, reaction.symbol(), fromChain);
+            }
+        }
+        return ChainPressure::Own;
+    }
+    if (pressureModel)
+        return ChainPressure::Model;
+    if (dV.sta.first == Reaktoro_::Status::notdefined)
+    {
+        missing = "dV of the reaction " + reaction.symbol();
+        return noVolume(substance, V0);
+    }
+    V0 = (static_cast<double>(dV.val) - sum) / nu;
+    // dV and the volumes of the records are often float32: a V0 that only remains of rounding (dV made for V = 0) is 0
+    scale = std::max(scale, std::abs(static_cast<double>(dV.val)));
+    if (std::abs(V0 * nu) <= 1e-6 * scale || std::abs(V0) < 1e-12)
+        V0 = 0.0;
+    return ChainPressure::ConstantVolume;
+}
+
 
 auto ThermoEngine::Impl::pressureCorrections(const Substance& substance) const -> std::shared_ptr<const model::BoundSubstance>
 {
@@ -635,11 +744,24 @@ auto ThermoEngine::Impl::reacDCthermoProperties(double T, double &P, Substance s
 
     // A record that gives its own pressure term, and a reaction that does not: all at the pressure of the data of the reaction, then that term. Else all at P.
     // Not the other species at P and then the term: their pressure effect would come into the substance twice.
-    const bool ownTerm = pressureFromRecord(subst, reaction);
-    if (ownTerm && P == 0.0 && T < waterCriticalT() && database.containsSubstance(solvent_in_use))
-        cachedSolvent(T, P, solvent_in_use, -1);  // the saturation pressure
+    // The chain of the volume (owner, 2026-12-01): a complete chain at the reference state with a constant dV gives a constant V0; a model in P
+    // with volumes of all other species gives V at T and P; a missing link (no dV, or a species without a volume) gives no effect of P, V = 0.
+    // A dV given as 0 is a value. All but Model are at the pressure of the data, then the constant term (if any).
+    double V0 = 0.0;
+    std::string missing;
+    const auto chain = chainPressure(subst, reaction, V0, missing);
+    const bool ownTerm = chain == ChainPressure::Own;
+    const bool noPressure = chain == ChainPressure::None;
+    const bool constantVolume = chain == ChainPressure::ConstantVolume || chain == ChainPressure::RecordVolume;
+    const bool fromData = chain != ChainPressure::Model;
+    if (fromData && P == 0.0 && T < waterCriticalT())
+    {
+        if (database.containsSubstance(solvent_in_use))
+            cachedSolvent(T, P, solvent_in_use, -1);  // the saturation pressure of the solvent model
+        else
+            P = saturationPressure(T);
+    }
     double Pdata = dataPressure(T, subst);
-    const bool fromData = ownTerm;
     double& Pcalc = fromData ? Pdata : P;  // the calculation writes the saturation pressure to P
 
     tpr = cachedReaction(T, Pcalc, reactionSymbol);
@@ -653,7 +775,9 @@ auto ThermoEngine::Impl::reacDCthermoProperties(double T, double &P, Substance s
     {
         if (reactant.first != subst.symbol())
         {
-            others.push_back({cachedSubstance(T, Pcalc, reactant.first), reactant.second});
+            // a gas in its standard state, as log K has it: not at P (RT ln(P/p0) and RT ln(phi) would come into the substance)
+            const bool gas = database.getSubstance(reactant.first).aggregateState() == AggregateState::type::GAS;
+            others.push_back({gas ? standardStateOfGas(T, reactant.first) : cachedSubstance(T, Pcalc, reactant.first), reactant.second});
             otherSymbols.push_back(reactant.first);
         }
     }
@@ -684,6 +808,39 @@ auto ThermoEngine::Impl::reacDCthermoProperties(double T, double &P, Substance s
                 }
         return result;
     };
+    if (noPressure)
+    {
+        const auto before = routeValues(tps);
+        for (auto* field : fields(tps))
+            field->ddp = 0.0;  // the values of the data do not change with P
+        tps.volume = Reaktoro_::ThermoProperty();
+        const Note note{Note::Kind::Undefined, Note::Severity::Hard, "",
+                        "no volume: " + missing + " is not given, so V = 0 and G does not change with P", {}, {"V"}};
+        addNote(tps.info.notes, note);
+        tps.volume.info.notes = {note};
+        tps.volume.sta.second = render(tps.volume.info.notes, "V");
+        // U = H - P V and A = U - T S = G with V = 0
+        tps.internal_energy = tps.enthalpy;
+        tps.helmholtz_energy = tps.gibbs_energy;
+        if (const auto change = routeValues(tps) - before; !change.isZero())
+            route.conversions.push_back({"no_volume", "", change});
+        return withNotes(tps);
+    }
+    if (constantVolume)
+    {
+        // V0 from the chain at the reference state: (dV - sum of the volumes of the other species) / nu, constant
+        const auto before = routeValues(tps);
+        for (auto* field : fields(tps))
+            field->ddp = 0.0;  // the values of the data do not change with P
+        ThermoPropertiesSubstance reference;
+        reference.volume.val = V0;
+        reference.volume.sta = {Reaktoro_::Status::calculated, ""};
+        tps = model::constantVolumeCorrection(T, P, tps, reference, Pdata);
+        tps.volume.sta = {Reaktoro_::Status::calculated, ""};
+        if (const auto change = routeValues(tps) - before; !change.isZero())
+            route.conversions.push_back({"constant_volume_from_reaction", "", change});
+        return withNotes(tps);
+    }
     if (!ownTerm)
         return withNotes(tps);
 

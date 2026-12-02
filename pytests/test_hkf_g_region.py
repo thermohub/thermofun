@@ -104,3 +104,84 @@ def test_the_volume_is_that_of_optimb(implementation):
     for t, p, wanted in OPTIMB_V:
         # OptimB: G in single precision, its own HGK water, its V from a difference of G over 1 bar: 0.01 cm3/mol
         assert e.thermoPropertiesSubstance(t + 273.15, p * 1e5, "Na+").volume.val * 1e6 == pytest.approx(wanted, abs=1e-2), (t, p)
+
+
+# Tfmax (K): above 355 C below 1000 bar f fades out to 0 at Tfmax instead of stopping at 355 C (owner, 2026-11-30). The default
+# 628.15 K (355 C) is the rule of SUPCRT92. The fade-out is not a published model: it removes the jump of g at 355 C.
+def faded(implementation, tfmax):
+    e = engine(implementation)
+    p = e.preferences
+    p.method_parameters = {"HKF88": {"Tfmax": tfmax}}
+    e.preferences = p
+    return e
+
+
+@pytest.mark.parametrize("implementation", ["reaktoro", "gems"])
+def test_tfmax_at_355_c_is_the_rule_of_supcrt92(implementation):
+    e, d = faded(implementation, 628.15), engine(implementation)
+    for t, p, _ in OPTIMB:
+        assert g(e, t, p) == g(d, t, p), (t, p)
+
+
+@pytest.mark.parametrize("implementation", ["reaktoro", "gems"])
+def test_tfmax_fades_f_out_without_a_jump(implementation):
+    e, d = faded(implementation, 673.15), engine(implementation)
+    # continuous at 355 C, where SUPCRT92 jumps by -0.0079 A at 300 bar
+    assert g(e, 355.001, 300) == pytest.approx(g(e, 354.999, 300), abs=1e-5)
+    assert g(d, 355.001, 300) - g(d, 354.999, 300) < -0.007
+    # between 355 C and Tfmax between the two rules; from Tfmax on the rule of SUPCRT92
+    assert g(d, 380, 500) < g(e, 380, 500) < g(d, 354.99, 500)
+    for t in (400, 450):
+        assert g(e, t, 500) == pytest.approx(g(d, t, 500), abs=1e-12), t
+    # S = -dG/dT and V = dG/dP also where the weight changes
+    for t in (356.0, 380.0, 399.0):
+        T, P, h, hp = t + 273.15, 500e5, 1e-3, 500e5 * 1e-6
+        G = lambda T, P: e.thermoPropertiesSubstance(T, P, "Na+").gibbs_energy.val
+        r = e.thermoPropertiesSubstance(T, P, "Na+")
+        assert (G(T + h, P) - G(T - h, P)) / (2 * h) == pytest.approx(-r.entropy.val, rel=1e-6), t
+        assert (G(T, P + hp) - G(T, P - hp)) / (2 * hp) == pytest.approx(r.volume.val, rel=1e-5), t
+
+
+def test_method_parameters_must_name_a_model_parameter():
+    e = engine("gems")
+    for bad in ({"HKF88": {"a1": 1.0}}, {"NoSuchMethod": {"Tfmax": 700.0}}):
+        p = e.preferences
+        p.method_parameters = bad
+        with pytest.raises(Exception):
+            e.preferences = p
+
+
+def test_tfmax_below_355_c_is_rejected():
+    e = engine("gems")
+    p = e.preferences
+    for bad in (600.0, float("nan")):
+        p.method_parameters = {"HKF88": {"Tfmax": bad}}
+        with pytest.raises(Exception):
+            e.preferences = p
+    faded("gems", 628.15)   # the default itself is allowed
+
+
+def test_a_handle_checks_preferences_changed_after_it_was_made():
+    e = engine("gems")
+    a1 = e.parameter("Na+", "HKF88", "a1")
+    e.preferences.method_parameters = {"NoSuchMethod": {"Tfmax": 700.0}}   # in place: not checked when set
+    for read in (a1.value, a1.uncertainty, lambda: a1.setValue(0.2)):
+        with pytest.raises(Exception):
+            read()
+
+
+def test_the_summary_names_the_method_parameters():
+    e = faded("gems", 673.15)
+    assert e.summary().options["method_parameters.HKF88.Tfmax"] == "673.15"
+    assert "method_parameters.HKF88.Tfmax = 673.15" in e.summary().text()
+
+
+def test_a_record_tfmax_below_355_c_is_an_error():
+    water = {"formula": "H2O@", "class": "water_solvent", "aggregate_state": "aqueous", "standard_state_properties": {"G": -237181.0},
+             "methods": [{"method": "WaterHGK84", "implementation": "reaktoro"}, {"method": "JohnsonNorton91", "implementation": "reaktoro"}]}
+    na = {"formula": "Na+", "charge": 1, "class": "aqueous_solute", "aggregate_state": "aqueous", "standard_state_properties": {"G": -261881.0, "S": 58.4},
+          "methods": [{"method": "HKF88", "implementation": "reaktoro", "units": {"energy": "cal", "pressure": "bar"},
+                       "parameters": {"a1": 0.1839, "a2": -228.5, "a3": 3.256, "a4": -27260, "c1": 18.18, "c2": -29810, "omega": 33060, "Tfmax": 600.0}}]}
+    e = tf.ThermoEngine(tf.Database({"thermohub": "2.0", "substances": {"H2O@": water, "Na+": na}}))
+    with pytest.raises(Exception, match="Tfmax"):
+        e.thermoPropertiesSubstance(400.0, 1e7, "Na+")

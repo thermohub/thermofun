@@ -121,15 +121,14 @@ auto ThermoEngine::Impl::recordsOfReactants(const Reaction& reaction) const -> R
 auto ThermoEngine::Impl::inputsOf(const Records& records, const Substance* given, const Reaction* givenReaction) const -> model::UncertainInputs
 {
     model::UncertainInputs inputs;
-    const auto& sets = database.parameterSets();
     for (const auto& symbol : records.substances)
-        inputs.add(*model::withParameterSets(database.getSubstance(symbol).record(), sets));
+        inputs.add(*withImplementations(database.getSubstance(symbol).record()));
     for (const auto& symbol : records.reactions)
-        inputs.add(*model::withParameterSets(database.getReaction(symbol).record(), sets));
+        inputs.add(*withImplementations(database.getReaction(symbol).record()));
     if (given)
-        inputs.add(*model::withParameterSets(given->record(), sets));
+        inputs.add(*withImplementations(given->record()));
     if (givenReaction)
-        inputs.add(*model::withParameterSets(givenReaction->record(), sets));
+        inputs.add(*withImplementations(givenReaction->record()));
     return inputs;
 }
 

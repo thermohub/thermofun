@@ -5,6 +5,93 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-01
+
+### Added
+
+- **HKF88: the model parameter `Tfmax`** (K, default 628.15 = 355 C). Above 355 C below 1000 bar the difference function f of
+  the g function fades out to 0 at `Tfmax` with a cosine weight, so g and dg/dT stay continuous. The default stops f at 355 C,
+  the rule of SUPCRT92, with the jump of g there. A higher value (for example 673.15) removes the jump; the values between
+  355 C and `Tfmax` are then not those of a published model. A value below 628.15, or NaN, is rejected, in the preferences and in a record. Both implementations.
+- **`EnginePreferences.method_parameters`**: method id -> {model parameter -> value}, for example `{"HKF88": {"Tfmax": 673.15}}`.
+  It replaces that value of the parameter set for every record, also in files of the old format, which cannot name a set.
+  `summary()` lists each value under `options`, as `method_parameters.<method>.<parameter>`.
+
+- **Log K tables in T and P** (`LogKTable`, legacy `logk_lagrange_interp`). A table with several pressures holds one row of
+  log K in T for each pressure (`logK[ip * nT + iT]`, P in Pa); the rows are combined with Lagrange polynomials in P of the
+  order of the table, so order 1 is bilinear, as GEMS does. A first row at P = 0 is on the saturation curve of water
+  (at least 1 bar), as in GEMS; below it the first row is used, with the volume of the saturation pressure. The pressures
+  must increase. Outside the pressures of the table it is an error.
+  The volume of the reaction is dG/dP of the table; H, S and Cp follow from dlog K/dT, also where the first row moves with T. A substance
+  defined by such a reaction takes its change with P from the table only. Legacy files: `tp_table` now gives its `logK`
+  column, and an entry gives `interpolation` and `interpolation_order`; the legacy writer writes them.
+- **Warnings V2-MTH-031 and V2-MTH-032** for a substance defined by a reaction that has its own pressure method
+  (`ConstantVolume`, HKF88). If the reaction has a model of P (a model or table of log K in P, a volume method other than
+  `ReactionConstantVolume`), V comes from the reaction and the own method is not used (031). A constant dV is not a model:
+  the own volume wins over it, as an own Cp wins over the reaction for T (before 2.1.0 the reaction won); if dV gives another
+  volume at the reference state, 032 gives both. `validate()` reports them and the engine warns once per substance.
+
+### Changed
+
+- **Legacy files: the value 7777777 is used as given** (LEG-QRK-013, now Info). GEMS databases give it where no value was
+  measured, so that the substance does not form (slop98: G and H of 40 minerals). 2.0.0 read it as no value, and the G of
+  such a record became 0; GEMS and ThermoFun 0.x use the number. Golden data: 14A-Am, 7A-Csd and Pd-Oxn of slop98 are as in 0.x.
+- **Legacy files: a record that is not a gas does not get the ideal gas volume** (LEG-QRK-014). GEMS exports write `mv_pvnrt`
+  into records of surface species and other non-gases. 2.0.0 gave them V = RT/P (0.0248 m3/mol at 25 C, 1 bar), and a
+  substance defined by a reaction with them took it over. GEMS and ThermoFun 0.x use the method only for a gas.
+- **The volume of a substance defined by a reaction comes from its chain** (owner). For a substance without a pressure
+  method of its own:
+  - the reaction gives dV (also 0, a decision of the data) and every other species has a volume at the reference state
+    (the value of its record where its own methods calculate a volume, as dV was made from it; HKF can give another value at
+    Tr, with other Born functions than those its parameters were fitted with; a species whose methods give no volume is a
+    missing link, whatever its record says): a constant V0 = (dV - sum of nu_i V_i) / nu, the same at every T and P. A V0
+    that only remains of float32 rounding (dV made for V = 0) is 0. All at the pressure of the data, then
+    V0 (P - Pdata). Before, V was taken at T and P with the volumes of the other species, which moved V of the substance
+    with them (TACh of cemd26: 7.7 to 22.4 cm3/mol, against 16.2 of its own). H4SiO4@ of the test database (dV 0):
+    52.2 cm3/mol; H3PO4(aq) of PsiTDB2020: 48.0 cm3/mol at every T and P; Al(OH)4- of PCCEM26 (dV of the PSI/Nagra
+    2020 release): 0;
+  - a link is missing (no dV on the reaction, or another species without a volume): no effect of P. V = 0 (status not
+    defined, the note names the missing link) and G does not change with P: an unknown volume counts as 0, as in GEMS,
+    and does not add to the volume of its phase (Ag(aq) of PsiTDB2020);
+  - a model in P (log K in P, a volume method other than `ReactionConstantVolume`): V and G at T and P, as before.
+  A dV on a reaction without a pressure method is not used for V of the reaction itself (status not defined, U and A
+  without P dV, warning V2-MTH-030; before, Al(OH)4- of PCCEM26 got -0.9 cm3/mol while its G did not change with P). At 1 bar
+  (Psat above 100 C) G, H, S and Cp do not change. Golden data: the Meionite-Ca reaction, aqueous Sn and Zr species of
+  mines16, species of psinagra-12-07, cemdata18 and the PsiTDB2020 subset; reaction_volume of 11 reactions of aq17.
+- **A gas among the reactants of a defining reaction is in its standard state**, the pure ideal gas at p0, as log K has it:
+  no RT ln(P/p0), no RT ln(phi), and no volume. With the default gas options of 2.0, the gas came in at P (at the data
+  pressure, Psat above 100 C, for a substance with its own volume): HgCO3(aq) of PsiTDB2020 (from CO2(g)) had
+  dG/dP = RT/P, 2480 J/bar at 1 bar, and G +11.4 kJ/mol at 100 bar; Fe4(OH)8Clwn(s) (from H2(g)) -5.4 kJ/mol at 200 C.
+  With `useStandardStateOfGases()` (GEMS3K) G does not change; V of such a substance does (the gas gave -RT/P to it).
+  A substance that is itself a gas gets its own pressure term from its own method, as before.
+
+### Fixed
+
+- **A Cp record with one segment whose lower bound equals its upper bound** (databases write Tr as both) is calculated with
+  its coefficients, as GEMS does; 2.0.0 raised "parameters not correctly defined". Every T other than that one is marked
+  outside the range. Golden data: mononitrate and mononitrite of cemdata18, Fe(OH)3(mic) of PsiTDB2020.
+- **Cp segments without phase transition data** are integrated with no transition term, as a record with fewer transitions
+  than boundaries already was; 2.0.0 raised "No phase transition properties present". Segments with a gap
+  between them and no transition data stay an error, as does a reference temperature above the first segment (the
+  integration starts at Tr with the first segment). A record that lacks a real
+  transition now gives values without it. Golden data: PuO1.5 and UO2.25 of heracles.
+- **Legacy files: the empty marker of GEMS in a reaction is a missing value** (LEG-QRK-015). GEMS writes an empty dH, dS
+  or dCp as the smallest float or double (1.18e-38, 2.2e-308). They were read as 0, so with the implementation `gems` (given
+  dH and dS win) a record with only log K got log K = 0 at every T (CaSiO2(OH)2(aq) of cemd26, Am(OH)3(cr) of
+  TestTHERE). They are now missing, and the method completes them at Tr: log K only gives a constant log K. An exact 0 is a value.
+- **A reaction without dH, dS or dCp takes them from the records of its substances**: the substance it defines and its other
+  substances, at the reference state, where all of them give the value (GEMS stores these and recalculates the reaction from them).
+  The reference conditions are those of the reaction: the substance it defines takes them, and another substance with other
+  reference conditions is calculated with its own methods at Tr, Pr of the reaction. The standard uncertainties of the records pass into the filled values.
+  Only otherwise does the method complete them (log K only: constant log K). Am(OH)3(cr) of TestTHERE: dH 121.0 kJ/mol,
+  so log K changes with T; CaSiO2(OH)2(aq) of a project whose reaction was not recalculated gives the same as the recalculated
+  record (dS 288.3, dCp 423.0).
+- **A log K table with a negative interpolation order** is an error (an empty window of rows gave log K = 0, or undefined
+  behaviour with a first row at P = 0).
+- **`ThermoBatch` copied its results several times.** A list of results given to `thermoPropertiesSubstance` or
+  `thermoPropertiesReaction`, and the values kept for the output, are now passed by reference. For 200 000 reaction results
+  written to one property grid, the peak memory goes from about 2.5 GB to 1.8 GB. The output does not change.
+
 ## [2.0.0] - 2026-11-29
 
 "Review Xn" names a finding of the external review of the v2 branch (November 2026); the entry says what it was.

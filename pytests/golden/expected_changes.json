@@ -1891,102 +1891,6 @@
       "reason": "On the steam tables the baseline shifted G and A of water by a constant, while the entropy has a constant added: they need also the term -Str (T - Ttr), so that G = H - T S. At 283 K and 100 bar G was -466 J/mol, and is 166 J/mol."
     },
     {
-      "database": "slop98-thermofun",
-      "variant": "default",
-      "kind": "substances",
-      "records": [
-        "14A-Am",
-        "7A-Csd",
-        "7A-Dph",
-        "Agt",
-        "Alm",
-        "Ams-7A",
-        "Brm",
-        "Ca-Php",
-        "Cbz",
-        "Cld",
-        "Cln",
-        "Cum",
-        "Dck",
-        "Ed",
-        "Eps",
-        "F-Phl",
-        "F-Tr",
-        "Fe-Ed",
-        "Fe-Ged",
-        "Fl-Ed",
-        "Gln",
-        "Gru",
-        "Hal",
-        "Hs",
-        "Hul",
-        "K-Php",
-        "Lnr",
-        "Lrn",
-        "Mg-Hs",
-        "Mg-Rbk",
-        "Mnn",
-        "Na-Php",
-        "Ntr",
-        "Pd-Oxn",
-        "Prp",
-        "Rbk",
-        "Rct",
-        "Sps",
-        "St",
-        "Stb"
-      ],
-      "reason": "G and H of these records are 7777777 J/mol in the file, the mark of GEMS exports for no value; the baseline used it as a value (G of 7.78 MJ/mol). It is read as missing now (LEG-QRK-013), so G and H are not defined. Found against the mineral table of DEW (almandine, pyrope, chloritoid)."
-    },
-    {
-      "database": "slop98-thermofun",
-      "variant": "gas",
-      "kind": "substances",
-      "records": [
-        "14A-Am",
-        "7A-Csd",
-        "7A-Dph",
-        "Agt",
-        "Alm",
-        "Ams-7A",
-        "Brm",
-        "Ca-Php",
-        "Cbz",
-        "Cld",
-        "Cln",
-        "Cum",
-        "Dck",
-        "Ed",
-        "Eps",
-        "F-Phl",
-        "F-Tr",
-        "Fe-Ed",
-        "Fe-Ged",
-        "Fl-Ed",
-        "Gln",
-        "Gru",
-        "Hal",
-        "Hs",
-        "Hul",
-        "K-Php",
-        "Lnr",
-        "Lrn",
-        "Mg-Hs",
-        "Mg-Rbk",
-        "Mnn",
-        "Na-Php",
-        "Ntr",
-        "Pd-Oxn",
-        "Prp",
-        "Rbk",
-        "Rct",
-        "Sps",
-        "St",
-        "Stb"
-      ],
-      "reason": "G and H of these records are 7777777 J/mol in the file, the mark of GEMS exports for no value; the baseline used it as a value (G of 7.78 MJ/mol). It is read as missing now (LEG-QRK-013), so G and H are not defined. Found against the mineral table of DEW (almandine, pyrope, chloritoid)."
-    },
-    {
       "database": "synthetic-api",
       "variant": "berman",
       "kind": "substances",
@@ -13755,7 +13659,7 @@
         "H2(aq)",
         "e-"
       ],
-      "reason": "Decision 0031, step 2d (ions: hydrogen_ion): the electron is from the standard hydrogen electrode, G(e-) = 1/2 G(H2, g, T, p\u00b0) - G(H+) at every T, not a function of P (NEA TDB-5 1.7.e); the PSI 2020 e- record (constant Cp 14.418) was 0.55 J/mol off at 100 C, 13 J/mol at 300 C, 216 J/mol at 1000 C. H2(aq) is defined by 2H+ + 2e- = H2(aq): twice the change. Cp is now calculated (was read) and V = 0 assigned. 2026-11-22."
+      "reason": "Decision 0031, step 2d (ions: hydrogen_ion): the electron is from the standard hydrogen electrode, G(e-) = 1/2 G(H2, g, T, p°) - G(H+) at every T, not a function of P (NEA TDB-5 1.7.e); the PSI 2020 e- record (constant Cp 14.418) was 0.55 J/mol off at 100 C, 13 J/mol at 300 C, 216 J/mol at 1000 C. H2(aq) is defined by 2H+ + 2e- = H2(aq): twice the change. Cp is now calculated (was read) and V = 0 assigned. 2026-11-22."
     },
     {
       "database": "pytests--PsiTDB2020-subset-thermofun",
@@ -13765,7 +13669,7 @@
         "H2(aq)",
         "e-"
       ],
-      "reason": "Decision 0031, step 2d (ions: hydrogen_ion): the electron is from the standard hydrogen electrode, G(e-) = 1/2 G(H2, g, T, p\u00b0) - G(H+) at every T, not a function of P (NEA TDB-5 1.7.e); the PSI 2020 e- record (constant Cp 14.418) was 0.55 J/mol off at 100 C, 13 J/mol at 300 C, 216 J/mol at 1000 C. H2(aq) is defined by 2H+ + 2e- = H2(aq): twice the change. Cp is now calculated (was read) and V = 0 assigned. 2026-11-22."
+      "reason": "Decision 0031, step 2d (ions: hydrogen_ion): the electron is from the standard hydrogen electrode, G(e-) = 1/2 G(H2, g, T, p°) - G(H+) at every T, not a function of P (NEA TDB-5 1.7.e); the PSI 2020 e- record (constant Cp 14.418) was 0.55 J/mol off at 100 C, 13 J/mol at 300 C, 216 J/mol at 1000 C. H2(aq) is defined by 2H+ + 2e- = H2(aq): twice the change. Cp is now calculated (was read) and V = 0 assigned. 2026-11-22."
     },
     {
       "database": "cemdata18-thermofun",
@@ -16549,6 +16453,257 @@
         "Fluorite"
       ],
       "reason": "The errors now use the factors of the formula: the error of the volume adds to G, H, U and A with the factor P - Pr (it was added without it, the same at every pressure: ConstantVolume, Murnaghan, Tait, Berman). Only err changes (records outside the golden subset). Test: pytests/test_release_checks.py."
+    },
+    {
+      "database": "cemdata18-thermofun",
+      "variant": "default",
+      "kind": "substances",
+      "records": [
+        "mononitrate"
+      ],
+      "reason": "One Cp segment with lower bound = upper bound: the record is calculated with its coefficients (as GEMS), the baseline raised an error. Test: pytests/test_cp_legacy_intervals.py."
+    },
+    {
+      "database": "cemdata18-thermofun",
+      "variant": "default",
+      "kind": "substances",
+      "records": [
+        "mononitrite"
+      ],
+      "reason": "One Cp segment with lower bound = upper bound: the record is calculated with its coefficients (as GEMS), the baseline raised an error. Test: pytests/test_cp_legacy_intervals.py."
+    },
+    {
+      "database": "cemdata18-thermofun",
+      "variant": "gas",
+      "kind": "substances",
+      "records": [
+        "mononitrate"
+      ],
+      "reason": "One Cp segment with lower bound = upper bound: the record is calculated with its coefficients (as GEMS), the baseline raised an error. Test: pytests/test_cp_legacy_intervals.py."
+    },
+    {
+      "database": "cemdata18-thermofun",
+      "variant": "gas",
+      "kind": "substances",
+      "records": [
+        "mononitrite"
+      ],
+      "reason": "One Cp segment with lower bound = upper bound: the record is calculated with its coefficients (as GEMS), the baseline raised an error. Test: pytests/test_cp_legacy_intervals.py."
+    },
+    {
+      "database": "heracles-thermofun",
+      "variant": "default",
+      "kind": "substances",
+      "records": [
+        "PuO1.5"
+      ],
+      "reason": "Cp segments without phase transition data: calculated with no transition term (as fewer transitions than boundaries already were), the baseline raised an error. Test: pytests/test_cp_legacy_intervals.py."
+    },
+    {
+      "database": "heracles-thermofun",
+      "variant": "default",
+      "kind": "substances",
+      "records": [
+        "UO2.25"
+      ],
+      "reason": "Cp segments without phase transition data: calculated with no transition term (as fewer transitions than boundaries already were), the baseline raised an error. Test: pytests/test_cp_legacy_intervals.py."
+    },
+    {
+      "database": "heracles-thermofun",
+      "variant": "gas",
+      "kind": "substances",
+      "records": [
+        "PuO1.5"
+      ],
+      "reason": "Cp segments without phase transition data: calculated with no transition term (as fewer transitions than boundaries already were), the baseline raised an error. Test: pytests/test_cp_legacy_intervals.py."
+    },
+    {
+      "database": "heracles-thermofun",
+      "variant": "gas",
+      "kind": "substances",
+      "records": [
+        "UO2.25"
+      ],
+      "reason": "Cp segments without phase transition data: calculated with no transition term (as fewer transitions than boundaries already were), the baseline raised an error. Test: pytests/test_cp_legacy_intervals.py."
+    },
+    {
+      "database": "pytests--PsiTDB2020-subset-thermofun",
+      "variant": "default",
+      "kind": "substances",
+      "records": [
+        "Fe(OH)3(mic)"
+      ],
+      "reason": "One Cp segment with lower bound = upper bound: the record is calculated with its coefficients (as GEMS), the baseline raised an error. Test: pytests/test_cp_legacy_intervals.py."
+    },
+    {
+      "database": "pytests--PsiTDB2020-subset-thermofun",
+      "variant": "gas",
+      "kind": "substances",
+      "records": [
+        "Fe(OH)3(mic)"
+      ],
+      "reason": "One Cp segment with lower bound = upper bound: the record is calculated with its coefficients (as GEMS), the baseline raised an error. Test: pytests/test_cp_legacy_intervals.py."
+    },
+    {
+      "database": "mines16-thermofun",
+      "variant": "berman",
+      "kind": "substances",
+      "records": [
+        "Sn(Cl)+",
+        "Sn(Cl)2@",
+        "Sn(Cl)3-",
+        "ZrCl+3",
+        "ZrCl2+2",
+        "ZrCl3+",
+        "ZrCl4@",
+        "ZrF(OH)3@",
+        "ZrF+3",
+        "ZrF2(OH)2@",
+        "ZrF2+2",
+        "ZrF3+",
+        "ZrF4@",
+        "ZrF5-",
+        "ZrF6-2"
+      ],
+      "reason": "The chain of the volume (owner, 2026-12-01): a substance defined by a reaction without a pressure method of its own takes a constant V0 = (dV - sum nu_i V_i) / nu at the reference state when the reaction gives dV (also 0) and every other species has a volume (that of its record where its own methods calculate one); with a missing link (no dV, or a species whose methods give no volume) it has no effect of P (V = 0). Both at the data pressure, then V0 (P - Pdata). Before, its V came from the other species at T and P. Test: pytests/test_gas_methods.py."
+    },
+    {
+      "database": "mines16-thermofun",
+      "variant": "default",
+      "kind": "substances",
+      "records": [
+        "Sn(Cl)+",
+        "Sn(Cl)2@",
+        "Sn(Cl)3-",
+        "ZrCl+3",
+        "ZrCl2+2",
+        "ZrCl3+",
+        "ZrCl4@",
+        "ZrF(OH)3@",
+        "ZrF+3",
+        "ZrF2(OH)2@",
+        "ZrF2+2",
+        "ZrF3+",
+        "ZrF4@",
+        "ZrF5-",
+        "ZrF6-2"
+      ],
+      "reason": "The chain of the volume (owner, 2026-12-01): a substance defined by a reaction without a pressure method of its own takes a constant V0 = (dV - sum nu_i V_i) / nu at the reference state when the reaction gives dV (also 0) and every other species has a volume (that of its record where its own methods calculate one); with a missing link (no dV, or a species whose methods give no volume) it has no effect of P (V = 0). Both at the data pressure, then V0 (P - Pdata). Before, its V came from the other species at T and P. Test: pytests/test_gas_methods.py."
+    },
+    {
+      "database": "mines16-thermofun",
+      "variant": "errors",
+      "kind": "substances",
+      "records": [
+        "Sn(Cl)+",
+        "Sn(Cl)2@",
+        "Sn(Cl)3-",
+        "ZrCl+3",
+        "ZrCl2+2",
+        "ZrCl3+",
+        "ZrCl4@",
+        "ZrF(OH)3@",
+        "ZrF+3",
+        "ZrF2(OH)2@",
+        "ZrF2+2",
+        "ZrF3+",
+        "ZrF4@",
+        "ZrF5-",
+        "ZrF6-2"
+      ],
+      "reason": "The chain of the volume (owner, 2026-12-01): a substance defined by a reaction without a pressure method of its own takes a constant V0 = (dV - sum nu_i V_i) / nu at the reference state when the reaction gives dV (also 0) and every other species has a volume (that of its record where its own methods calculate one); with a missing link (no dV, or a species whose methods give no volume) it has no effect of P (V = 0). Both at the data pressure, then V0 (P - Pdata). Before, its V came from the other species at T and P. Test: pytests/test_gas_methods.py."
+    },
+    {
+      "database": "mines16-thermofun",
+      "variant": "gas",
+      "kind": "substances",
+      "records": [
+        "Sn(Cl)+",
+        "Sn(Cl)2@",
+        "Sn(Cl)3-",
+        "ZrCl+3",
+        "ZrCl2+2",
+        "ZrCl3+",
+        "ZrCl4@",
+        "ZrF(OH)3@",
+        "ZrF+3",
+        "ZrF2(OH)2@",
+        "ZrF2+2",
+        "ZrF3+",
+        "ZrF4@",
+        "ZrF5-",
+        "ZrF6-2"
+      ],
+      "reason": "The chain of the volume (owner, 2026-12-01): a substance defined by a reaction without a pressure method of its own takes a constant V0 = (dV - sum nu_i V_i) / nu at the reference state when the reaction gives dV (also 0) and every other species has a volume (that of its record where its own methods calculate one); with a missing link (no dV, or a species whose methods give no volume) it has no effect of P (V = 0). Both at the data pressure, then V0 (P - Pdata). Before, its V came from the other species at T and P. Test: pytests/test_gas_methods.py."
+    },
+    {
+      "database": "mines16-thermofun",
+      "variant": "steam",
+      "kind": "substances",
+      "records": [
+        "Sn(Cl)+",
+        "Sn(Cl)2@",
+        "Sn(Cl)3-",
+        "ZrCl+3",
+        "ZrCl2+2",
+        "ZrCl3+",
+        "ZrCl4@",
+        "ZrF(OH)3@",
+        "ZrF+3",
+        "ZrF2(OH)2@",
+        "ZrF2+2",
+        "ZrF3+",
+        "ZrF4@",
+        "ZrF5-",
+        "ZrF6-2"
+      ],
+      "reason": "The chain of the volume (owner, 2026-12-01): a substance defined by a reaction without a pressure method of its own takes a constant V0 = (dV - sum nu_i V_i) / nu at the reference state when the reaction gives dV (also 0) and every other species has a volume (that of its record where its own methods calculate one); with a missing link (no dV, or a species whose methods give no volume) it has no effect of P (V = 0). Both at the data pressure, then V0 (P - Pdata). Before, its V came from the other species at T and P. Test: pytests/test_gas_methods.py."
+    },
+    {
+      "database": "pytests--Substances--Gases--mines16-thermofun",
+      "variant": "default",
+      "kind": "substances",
+      "records": [
+        "Sn(Cl)+",
+        "Sn(Cl)2@",
+        "Sn(Cl)3-",
+        "ZrCl+3",
+        "ZrCl2+2",
+        "ZrCl3+",
+        "ZrCl4@",
+        "ZrF(OH)3@",
+        "ZrF+3",
+        "ZrF2(OH)2@",
+        "ZrF2+2",
+        "ZrF3+",
+        "ZrF4@",
+        "ZrF5-",
+        "ZrF6-2"
+      ],
+      "reason": "The chain of the volume (owner, 2026-12-01): a substance defined by a reaction without a pressure method of its own takes a constant V0 = (dV - sum nu_i V_i) / nu at the reference state when the reaction gives dV (also 0) and every other species has a volume (that of its record where its own methods calculate one); with a missing link (no dV, or a species whose methods give no volume) it has no effect of P (V = 0). Both at the data pressure, then V0 (P - Pdata). Before, its V came from the other species at T and P. Test: pytests/test_gas_methods.py."
+    },
+    {
+      "database": "pytests--Substances--Gases--mines16-thermofun",
+      "variant": "gas",
+      "kind": "substances",
+      "records": [
+        "Sn(Cl)+",
+        "Sn(Cl)2@",
+        "Sn(Cl)3-",
+        "ZrCl+3",
+        "ZrCl2+2",
+        "ZrCl3+",
+        "ZrCl4@",
+        "ZrF(OH)3@",
+        "ZrF+3",
+        "ZrF2(OH)2@",
+        "ZrF2+2",
+        "ZrF3+",
+        "ZrF4@",
+        "ZrF5-",
+        "ZrF6-2"
+      ],
+      "reason": "The chain of the volume (owner, 2026-12-01): a substance defined by a reaction without a pressure method of its own takes a constant V0 = (dV - sum nu_i V_i) / nu at the reference state when the reaction gives dV (also 0) and every other species has a volume (that of its record where its own methods calculate one); with a missing link (no dV, or a species whose methods give no volume) it has no effect of P (V = 0). Both at the data pressure, then V0 (P - Pdata). Before, its V came from the other species at T and P. Test: pytests/test_gas_methods.py."
     }
   ]
 }

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
+#include <array>
 #include <ThermoFun/Common/ThermoProperties.h>
 // Reaktoro is a unified framework for modeling chemically reactive systems.
 //
@@ -47,6 +48,12 @@ auto waterDensityGasEquation(real T, real P, const WagnerPrussModelParameters& c
 /// @param T The temperature of water (in units of K)
 /// @return The saturated pressure of water (in units of Pa)
 auto waterSaturatedPressureWagnerPruss(real T, const WaterSaturationModelParameters& s) -> real;
+
+/// The saturated pressure of water (Pa) at T (K) from the built-in curve of Wagner and Pruss, for code without a water model
+auto waterSaturatedPressureBuiltin(double T) -> double;
+
+/// The same curve and its first three derivatives in T: {P, dP/dT, d2P/dT2, d3P/dT3} in Pa and K
+auto waterSaturatedPressureBuiltinDerivatives(double T) -> std::array<double, 4>;
 
 /// Calculate the saturated liquid-density of water using the Wagner and Pruss (1995) equation of state
 /// @param T The temperature of water (in units of K)

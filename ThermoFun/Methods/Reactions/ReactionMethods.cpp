@@ -4,6 +4,7 @@
 #include "ReactionMethods.h"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <iterator>
 #include <utility>
@@ -16,6 +17,7 @@
 #include <ThermoFun/Methods/Reactions/LogK_function_of_T.h>
 #include <ThermoFun/Methods/Reactions/RyzhenkoBryzgalyn.h>
 #include <ThermoFun/Methods/Reactions/Volume_function_of_T.h>
+#include <ThermoFun/Methods/Water/Reaktoro/WaterUtils.hpp>
 
 namespace ThermoFun::model {
 
@@ -141,29 +143,150 @@ auto constantVolumeTerms(const Reaktoro_::Pass& pass, ThermoPropertiesReactionAD
     return a;
 }
 
-auto logKTable(const std::vector<double>& x, const std::vector<double>& y, int order, const ReactionInputs& inputs, double T, double P, const ThermoPropertiesReaction& incoming) -> ThermoPropertiesReaction
+auto logKTable(const std::vector<double>& x, const std::vector<double>& p, const std::vector<double>& y, int order, const ReactionInputs& inputs, double T, double P, const ThermoPropertiesReaction& incoming) -> ThermoPropertiesReaction
 {
     if (x.empty() && y.empty())
         return incoming;  // a method without a table does nothing, as in the legacy code
-    if (x.size() < 2 || x.size() != y.size())
-        funError("The table of log K is not usable", "It needs at least two temperatures and one log K for each.", __LINE__, __FILE__);
+    // a table in T and P: one row of log K in T for each pressure
+    const bool inP = p.size() >= 2;
+    if (x.size() < 2 || y.size() != x.size() * (inP ? p.size() : 1))
+        funError("The table of log K is not usable", "It needs at least two temperatures and one log K for each, for each of its pressures.", __LINE__, __FILE__);
+    if (order < 0)
+        funError("The table of log K is not usable", "Its interpolation order is " + std::to_string(order) + "; it must be 0 or more.", __LINE__, __FILE__);
+    for (size_t j = 1; inP && j < p.size(); ++j)
+        if (!(p[j] > p[j - 1]))
+            funError("The table of log K is not usable", "Its pressures must increase from row to row.", __LINE__, __FILE__);
     if (T < x.front() || T > x.back())
         funError("Temperature outside the table of log K", "T = " + std::to_string(T) + " K, the table covers " + std::to_string(x.front()) + " to " + std::to_string(x.back()) + " K.", __LINE__, __FILE__);
+    auto rowAt = [&](size_t j, const real& TK) {
+        const std::vector<double> row(y.begin() + j * x.size(), y.begin() + (j + 1) * x.size());
+        return order == 0 ? naturalSpline(x, row, TK) : lagrangePolynomial(x, row, TK, order);
+    };
+
+    // a first row at P = 0 is on the saturation curve of water, as in GEMS: at its pressure, and at least 1 bar
+    const bool onSaturation = inP && p.front() == 0.0;
+    std::array<double, 4> sat = {inP ? p.front() : 0.0, 0.0, 0.0, 0.0};   // the first row pressure and its T derivatives
+    if (onSaturation)
+    {
+        sat = waterSaturatedPressureBuiltinDerivatives(std::min(T, 647.096));
+        if (T >= 647.096 || sat[0] < 1e5)
+            sat = {std::max(1e5, sat[0]), 0.0, 0.0, 0.0};
+        if (sat[0] >= p[1])
+            funError("The table of log K is not usable", "Its first row is on the saturation curve, and at T = " + std::to_string(T) + " K that is above the next pressure.", __LINE__, __FILE__);
+    }
+    const bool belowFirst = onSaturation && P <= sat[0];   // at or below the saturation pressure: the first row
+    const double at = belowFirst ? sat[0] : P;
+    if (inP && (at < sat[0] || at > p.back()))
+        funError("Pressure outside the table of log K", "P = " + std::to_string(P) + " Pa, the table covers " + std::to_string(sat[0]) + " to " + std::to_string(p.back()) + " Pa.", __LINE__, __FILE__);
+
+    // the rows of the Lagrange polynomial in P (as in lagrangePolynomial and LagranInterp of GEMS); linear for a spline in T
+    std::vector<size_t> window = {0};
+    if (inP)
+    {
+        std::vector<double> rows = p;
+        rows.front() = sat[0];
+        const int n = static_cast<int>(rows.size()), degree = std::min(n - 1, order == 0 ? 1 : order);
+        int first = 0;
+        while (first < n - 1 && !(at >= rows[first] && at <= rows[first + 1]))
+            ++first;
+        if (first >= n - degree)
+            first = n - degree - 1;
+        window.clear();
+        for (int k = first; k <= first + degree; ++k)
+            window.push_back(static_cast<size_t>(k));
+    }
 
     const double Rln10 = inputs.R * lg_to_ln;
     const real dVr = Reaktoro_::constant(inputs.reference.reaction_volume);
     auto tpr = twoPass(T, P, [&](const Reaktoro_::Pass& pass) {
         const real TK = pass.T;
-        const auto s = order == 0 ? naturalSpline(x, y, TK) : lagrangePolynomial(x, y, TK, order);
-        ThermoPropertiesReactionAD a;
-        a.log_equilibrium_constant = s.value;
-        a.ln_equilibrium_constant = s.value * lg_to_ln;
-        a.reaction_gibbs_energy = -Rln10 * TK * s.value;
-        a.reaction_enthalpy = Rln10 * TK * TK * s.first;
-        a.reaction_entropy = Rln10 * (TK * s.first + s.value);
-        a.reaction_heat_capacity_cp = Rln10 * (2.0 * TK * s.first + TK * TK * s.second);
-        a.reaction_volume = dVr;
-        return a;
+        // log K and its derivatives: L, dL/dT, d2L/dT2, dL/dP
+        real L = 0.0, LT = 0.0, LTT = 0.0, LP = 0.0;
+        if (!inP)
+        {
+            const auto s = rowAt(0, TK);
+            L = s.value; LT = s.first; LTT = s.second;
+        }
+        else
+        {
+            // the pressure of the first row moves with T on the saturation curve
+            const real dT = TK - T;
+            const real x0 = sat[0] + sat[1] * dT, x0T = sat[1] + sat[2] * dT, x0TT = sat[2] + sat[3] * dT;
+            const real a = belowFirst ? x0 : pass.P;
+            const size_t m = window.size();
+            std::vector<real> X(m);
+            for (size_t i = 0; i < m; ++i)
+                X[i] = window[i] == 0 ? x0 : real(p[window[i]]);
+            const bool moving = onSaturation && window.front() == 0 && !belowFirst;
+            for (size_t i = 0; i < m; ++i)
+            {
+                // the Lagrange weight of row i, its derivative in P, and its first two derivatives in the first pressure
+                real w = 1.0, wa = 0.0, w0 = 0.0, w00 = 0.0;
+                for (size_t k = 0; k < m; ++k)
+                    if (k != i)
+                        w *= (a - X[k]) / (X[i] - X[k]);
+                for (size_t k = 0; k < m; ++k)
+                    if (k != i)
+                    {
+                        real term = 1.0 / (X[i] - X[k]);
+                        for (size_t l = 0; l < m; ++l)
+                            if (l != i && l != k)
+                                term *= (a - X[l]) / (X[i] - X[l]);
+                        wa += term;
+                    }
+                if (moving && i != 0)
+                {
+                    real rest = 1.0;
+                    for (size_t k = 1; k < m; ++k)
+                        if (k != i)
+                            rest *= (a - X[k]) / (X[i] - X[k]);
+                    w0 = rest * (a - X[i]) / ((X[i] - X[0]) * (X[i] - X[0]));
+                    w00 = rest * 2.0 * (a - X[i]) / ((X[i] - X[0]) * (X[i] - X[0]) * (X[i] - X[0]));
+                }
+                else if (moving)
+                {
+                    // w = prod g_k, g_k = (a - X_k) / (X_0 - X_k)
+                    for (size_t k = 1; k < m; ++k)
+                    {
+                        const real d = X[0] - X[k];
+                        real others = 1.0;
+                        for (size_t l = 1; l < m; ++l)
+                            if (l != k)
+                                others *= (a - X[l]) / (X[0] - X[l]);
+                        w0 += -(a - X[k]) / (d * d) * others;
+                        w00 += 2.0 * (a - X[k]) / (d * d * d) * others;
+                        for (size_t l = 1; l < m; ++l)
+                            if (l != k)
+                            {
+                                real rest = 1.0;
+                                for (size_t q = 1; q < m; ++q)
+                                    if (q != k && q != l)
+                                        rest *= (a - X[q]) / (X[0] - X[q]);
+                                const real dl = X[0] - X[l];
+                                w00 += (a - X[k]) / (d * d) * (a - X[l]) / (dl * dl) * rest;
+                            }
+                    }
+                }
+                if (belowFirst)
+                    w = i == 0 ? 1.0 : 0.0;   // the first row; the volume is the slope above it, that of the state at the saturation pressure
+                const real wT = w0 * x0T, wTT = w00 * x0T * x0T + w0 * x0TT;
+                const auto s = rowAt(window[i], TK);
+                L += w * s.value;
+                LT += w * s.first + wT * s.value;
+                LTT += w * s.second + 2.0 * wT * s.first + wTT * s.value;
+                LP += wa * s.value;
+            }
+        }
+        ThermoPropertiesReactionAD r;
+        r.log_equilibrium_constant = L;
+        r.ln_equilibrium_constant = L * lg_to_ln;
+        r.reaction_gibbs_energy = -Rln10 * TK * L;
+        r.reaction_enthalpy = Rln10 * TK * TK * LT;
+        r.reaction_entropy = Rln10 * (TK * LT + L);
+        r.reaction_heat_capacity_cp = Rln10 * (2.0 * TK * LT + TK * TK * LTT);
+        // a table in P gives the volume of the reaction, dG/dP (J/bar, as the other methods); a table in T only keeps that of the record
+        r.reaction_volume = inP ? real(-Rln10 * TK * LP * bar_to_Pa) : dVr;
+        return r;
     });
     tpr.log_equilibrium_constant.asCalculated();
     tpr.ln_equilibrium_constant.asCalculated();
@@ -171,7 +294,10 @@ auto logKTable(const std::vector<double>& x, const std::vector<double>& y, int o
     tpr.reaction_enthalpy.asCalculated();
     tpr.reaction_entropy.asCalculated();
     tpr.reaction_heat_capacity_cp.asCalculated();
-    tpr.reaction_volume = inputs.reference.reaction_volume;
+    if (inP)
+        tpr.reaction_volume.asCalculated();
+    else
+        tpr.reaction_volume = inputs.reference.reaction_volume;
     return tpr;
 }
 
@@ -226,19 +352,21 @@ auto makeConstantReactionProperties(ReactionInputs inputs) -> std::shared_ptr<co
         });
 }
 
-auto makeLogKTable(std::vector<double> temperatures, std::vector<double> logK, int order, ReactionInputs inputs) -> std::shared_ptr<const ReactionMethod>
+auto makeLogKTable(std::vector<double> temperatures, std::vector<double> pressures, std::vector<double> logK, int order, ReactionInputs inputs) -> std::shared_ptr<const ReactionMethod>
 {
     const bool empty = temperatures.empty() && logK.empty();
+    const bool inP = pressures.size() >= 2;
     return makeReactionMethod("LogKTable", std::move(inputs),
-        [x = std::move(temperatures), y = std::move(logK), order](const ReactionInputs& in, double T, double P, const ThermoPropertiesReaction& incoming, const PropertiesSolvent*) {
-            return logKTable(x, y, order, in, T, P, incoming);
+        [x = std::move(temperatures), p = std::move(pressures), y = std::move(logK), order](const ReactionInputs& in, double T, double P, const ThermoPropertiesReaction& incoming, const PropertiesSolvent*) {
+            return logKTable(x, p, y, order, in, T, P, incoming);
         },
-        [empty](const ReactionInputs& in, double T, double P, const ThermoPropertiesReaction& incoming, const PropertiesSolvent*) {
-            // the values of the table are not parameters: only the reference volume has a derivative
+        [empty, inP](const ReactionInputs& in, double T, double P, const ThermoPropertiesReaction& incoming, const PropertiesSolvent*) {
+            // the values of the table are not parameters: only the reference volume has a derivative, and not with a table in P
             if (empty)
                 return lift(passOfIncoming(T, P), incoming);
             ThermoPropertiesReactionAD a;
-            a.reaction_volume = seeded(in.reference.reaction_volume, in.seed.dV);
+            if (!inP)
+                a.reaction_volume = seeded(in.reference.reaction_volume, in.seed.dV);
             return a;
         });
 }

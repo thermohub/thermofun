@@ -35,7 +35,8 @@ auto segmentOf(const CpPolynomialData& data, double T, bool warn, bool& outside)
 {
     const auto n = data.intervals.size();
     for (size_t i = 0; i < n; ++i)
-        if (data.intervals[i].first <= T && data.intervals[i].second > T)
+        // a segment with equal bounds is the one T it names
+        if (data.intervals[i].first <= T && (data.intervals[i].second > T || (data.intervals[i].first == T && data.intervals[i].second == T)))
             return static_cast<int>(i);
 
     outside = true;
@@ -139,14 +140,34 @@ auto cpPolynomial(SubstanceState<Scalar>& state, const SubstanceInputs<Scalar>& 
     // a bound not written is open (-inf, +inf): allowed below the first segment and above the last; the boundaries between two
     // segments are where the integration changes coefficients, so they must be numbers
     const auto n = data.intervals.size();
+    // one segment may have equal bounds (databases write Tr as both for a constant Cp known at Tr only): its coefficients are
+    // used at every T, and every T other than that one is outside the range
+    const auto isEmpty = [n](const std::pair<double, double>& t) { return t.first > t.second || (n > 1 && t.first == t.second); };
     for (size_t i = 0; i < n; ++i)
         if (std::isnan(data.intervals[i].first) || std::isnan(data.intervals[i].second) ||
             (i > 0 && !std::isfinite(data.intervals[i].first)) || (i + 1 < n && !std::isfinite(data.intervals[i].second)) ||
-            data.intervals[i].first >= data.intervals[i].second || (i > 0 && data.intervals[i].first < data.intervals[i - 1].second))
+            isEmpty(data.intervals[i]) || (i > 0 && data.intervals[i].first < data.intervals[i - 1].second))
         {
             errorModelParameters("Cp temperature intervals", what, __LINE__, __FILE__);
             return;
         }
+
+    // without transition data the segments must join: over a gap G would not agree with H - T S
+    if (data.transitions.empty())
+        for (std::size_t i = 1; i < n; ++i)
+            if (data.intervals[i].first > data.intervals[i - 1].second)
+            {
+                errorModelParameters("Cp temperature intervals", what, __LINE__, __FILE__);
+                return;
+            }
+
+    // the integration starts at Tr with the coefficients of the first segment: Tr above its upper bound would integrate back
+    // over the next segment with the wrong coefficients, and H and S at Tr would not be the reference values
+    if (n > 1 && in.reference.T > data.intervals[0].second)
+    {
+        errorModelParameters("Cp temperature intervals", what + ": the reference temperature is above the first segment", __LINE__, __FILE__);
+        return;
+    }
 
     bool outside = false;
     const int k = segmentOf(data, T0, !std::is_same_v<Scalar, double> && in.seeded_parameter < 0, outside);
@@ -191,14 +212,8 @@ auto cpPolynomial(SubstanceState<Scalar>& state, const SubstanceInputs<Scalar>& 
         const double Tst4 = Tst3 * TrK;
         const double Tst05 = std::sqrt(TrK);
 
-        if (j && data.transitions.empty())
-        {
-            funError("No phase transition properties present in the record.", "For substance " + data.name + ".", __LINE__, __FILE__);
-            return;
-        }
-
         // the next transition, at the first boundary at or above its T (the rule of GEMS); a record with fewer transitions
-        // than boundaries read past the end of the list before (review of v2, S5); validate warns (V2-MTH-025)
+        // than boundaries, also none, is allowed; validate warns of a transition that is not at a boundary (V2-MTH-025)
         if (j && ft < data.transitions.size() && data.transitions[ft].T <= TrK)
         {
             const std::size_t first = coefficientCount(parameters) + 3 * ft;

@@ -277,6 +277,8 @@ void exportThermoEngine(py::module& m)
                   "where the properties of a record come from: PropertySource or the words record (default), direct, reaction, reactants")
     .def_readwrite("method_implementation", &EnginePreferences::method_implementation,
                    "method id -> implementation, for example {'HKF88': 'reaktoro'}; it replaces the implementation of the records")
+    .def_readwrite("method_parameters", &EnginePreferences::method_parameters,
+                   "method id -> {model parameter -> value}, for example {'HKF88': {'Tfmax': 673.15}}; it replaces that value of the parameter set for every record")
     .def_readwrite("enable_memoize", &EnginePreferences::enable_memoize,
                    "enable/disable memoization of calculated properties (default: True)")
     .def_readwrite("max_cache_size", &EnginePreferences::max_cache_size,

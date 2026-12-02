@@ -5,8 +5,11 @@
 #include "ThermoEngineImpl.h"
 #include <ThermoFun/Common/OutsideRange.h>
 #include <algorithm>
+#include <cmath>
 #include <stdexcept>
 #include <cctype>
+#include <cstdio>
+#include <cstdlib>
 #include <ThermoFun/Common/PhysicalConstants.h>
 
 namespace ThermoFun
@@ -56,6 +59,24 @@ void checkPreferences(const EnginePreferences& p)
                 if (!k.empty())
                     message += " " + k;
             throw std::invalid_argument(message + ".");
+        }
+    }
+    for (const auto& [id, values] : p.method_parameters)
+    {
+        const auto* spec = model::MethodCatalog::instance().find(id);
+        if (!spec)
+            throw std::invalid_argument("method_parameters: there is no method " + id + ".");
+        for (const auto& [name, value] : values)
+        {
+            const auto it = std::find_if(spec->parameters.begin(), spec->parameters.end(),
+                                         [&](const auto& q) { return q.model_parameter && q.name == name; });
+            if (it == spec->parameters.end())
+                throw std::invalid_argument("method_parameters: " + name + " is not a model parameter of " + spec->id + ".");
+            if (!std::isfinite(value))
+                throw std::invalid_argument("method_parameters: the value of " + spec->id + " " + name + " is not a number.");
+            // the fade of f starts at 355 C: a lower end would act as 355 C without a word
+            if (spec->id == "HKF88" && name == "Tfmax" && !(value >= 628.15))
+                throw std::invalid_argument("method_parameters: HKF88 Tfmax is " + std::to_string(value) + " K: it must be 628.15 (355 C) or more.");
         }
     }
 }
@@ -472,6 +493,19 @@ auto ThermoEngine::routeTable(const std::vector<double>& T, const std::vector<do
     return table;
 }
 
+/// The shortest text of a number that reads back to the same number
+static auto shortestText(double value) -> std::string
+{
+    char text[32];
+    for (int digits = 1; digits <= 17; ++digits)
+    {
+        std::snprintf(text, sizeof(text), "%.*g", digits, value);
+        if (std::strtod(text, nullptr) == value)
+            break;
+    }
+    return text;
+}
+
 auto ThermoEngine::summary() const -> EngineSummary
 {
     EngineSummary s;
@@ -504,6 +538,9 @@ auto ThermoEngine::summary() const -> EngineSummary
     if (p.uncertainty_significant_digits != defaults.uncertainty_significant_digits) s.options["uncertainty_significant_digits"] = std::to_string(p.uncertainty_significant_digits);
     if (p.propagate_parameter_errors != defaults.propagate_parameter_errors) s.options["propagate_parameter_errors"] = word(p.propagate_parameter_errors);
     if (p.property_source != defaults.property_source) s.options["property_source"] = model::toString(p.property_source);
+    for (const auto& [id, values] : p.method_parameters)
+        for (const auto& [name, value] : values)
+            s.options["method_parameters." + id + "." + name] = shortestText(value);
     const auto& c = pimpl->conventions;
     const auto out = model::mergeConvention({c.standard_state, c.energy_reference}, model::canonicalConvention());
     s.conventions["standard_state.pressure"] = model::standardPressureText(*out.standard_state.pressure);

@@ -353,6 +353,86 @@ void checkLogKInputs(Diagnostics& diag, const ReactionRecord& r, const std::stri
     }
 }
 
+/// A volume of reaction that no method uses: the methods give a G that does not change with P (the engine leaves V not defined)
+void checkUnusedVolume(Diagnostics& diag, const ReactionRecord& r, const std::string& path)
+{
+    const auto dV = r.reaction_properties.find(ReactionPropertyName::dV);
+    if (dV == r.reaction_properties.end() || dV->second.value == 0.0 || r.methods.empty())
+        return;
+    for (const auto& m : r.methods)
+    {
+        const auto* spec = MethodCatalog::instance().find(m.method, OperatesOn::Reaction);
+        if (!spec || (spec->depends_on != Dependence::None && spec->depends_on != Dependence::T))
+            return;  // a method in P, or one ThermoFun does not know
+        if (m.table && m.table->pressures.size() > 1)
+            return;  // a table in P gives the volume
+    }
+    char value[32];
+    std::snprintf(value, sizeof value, "%.6g", dV->second.value);
+    report(diag, "V2-MTH-030", r.symbol, path + "/reaction_properties/dV",
+           std::string("dV = ") + value + " is given, but no method of the reaction depends on P: V of the reaction is not defined; a substance defined by it takes dV for its constant volume.");
+}
+
+/// A substance defined by a reaction with its own pressure method: a model of P in the reaction wins (V2-MTH-031); else the own volume is used,
+/// and a dV of the reaction that gives another volume at the reference state is reported (V2-MTH-032)
+void checkPressureInTwoPlaces(Diagnostics& diag, const SubstanceRecord& s, const ReactionRecord& r, const std::map<std::string, const SubstanceRecord*>& substances,
+                              const std::string& path)
+{
+    if (!hasOwnPressureMethod(s) || r.methods.empty())
+        return;
+    const bool base = std::any_of(s.methods.begin(), s.methods.end(), [](const auto& a) {
+        const auto* spec = MethodCatalog::instance().find(a.method, OperatesOn::Substance);
+        return spec && spec->contributes_to.base;
+    });
+    const bool fromReaction = s.preferred_property_source == PropertySource::Reaction || (!base && s.preferred_property_source != PropertySource::Direct);
+    if (!fromReaction)
+        return;
+    if (methodsHavePressureModel(r))
+    {
+        report(diag, "V2-MTH-031", s.symbol, path + "/methods",
+               "The substance has a pressure method, and its defining reaction " + r.symbol + " has a model of P: V comes from the reaction, the own method is not used.");
+        return;
+    }
+    // the volume dV gives at the reference state, from the volumes of the records (a gas, and a record without V: no check)
+    const auto dV = r.reaction_properties.find(ReactionPropertyName::dV);
+    const auto own = s.standard_state_properties.find(PropertyName::V);
+    if (dV == r.reaction_properties.end() || own == s.standard_state_properties.end())
+        return;
+    double sum = 0.0, nu = 0.0;
+    for (const auto& [symbol, coefficient] : r.stoichiometry)
+    {
+        if (symbol == s.symbol)
+        {
+            nu = coefficient;
+            continue;
+        }
+        const auto it = substances.find(symbol);
+        if (it == substances.end())
+            return;
+        if (it->second->aggregate_state == AggregateState::Gas)
+            continue;
+        const auto& other = *it->second;
+        const bool otherBase = std::any_of(other.methods.begin(), other.methods.end(), [](const auto& a) {
+            const auto* spec = MethodCatalog::instance().find(a.method, OperatesOn::Substance);
+            return spec && spec->contributes_to.base;
+        });
+        if (!other.defining_reaction.empty() && (other.preferred_property_source == PropertySource::Reaction || (!otherBase && other.preferred_property_source != PropertySource::Direct)))
+            return;  // defined by a reaction: the engine takes the volume of its chain, not of its record
+        const auto v = it->second->standard_state_properties.find(PropertyName::V);
+        if (v == it->second->standard_state_properties.end())
+            return;
+        sum += coefficient * v->second.value;
+    }
+    if (nu == 0.0)
+        return;
+    const double fromChain = (dV->second.value - sum) / nu, ownV = own->second.value;  // m3/mol
+    if (std::abs(fromChain - ownV) <= 1e-3 * std::max(std::abs(ownV), 1e-8))
+        return;
+    char text[160];
+    std::snprintf(text, sizeof text, "The own volume %.6g m3/mol is used; dV of the reaction %s gives %.6g m3/mol at the reference state.", ownV, r.symbol.c_str(), fromChain);
+    report(diag, "V2-MTH-032", s.symbol, path + "/standard_state_properties/V", text);
+}
+
 } // namespace
 
 auto validateRecords(const V2Records& records, const FormulaParser& parseFormula) -> Diagnostics
@@ -385,6 +465,8 @@ auto validateRecords(const V2Records& records, const FormulaParser& parseFormula
                 report(diag, "V2-REF-001", r.symbol, path + "/defining_reaction", "The reaction " + r.defining_reaction + " is not in the database.");
             else if (std::none_of(it->second->stoichiometry.begin(), it->second->stoichiometry.end(), [&](const auto& s) { return s.first == r.symbol; }))
                 report(diag, "V2-REF-001", r.symbol, path + "/defining_reaction", "The reaction " + r.defining_reaction + " does not name the substance.");
+            else
+                checkPressureInTwoPlaces(diag, r, *it->second, substances, path);
         }
         for (std::size_t i = 0; i < r.data_sources.size(); ++i)
             if (isReferenceCode(r.data_sources[i]) && !sources.empty() && !sources.count(r.data_sources[i]))
@@ -430,6 +512,7 @@ auto validateRecords(const V2Records& records, const FormulaParser& parseFormula
         if (const auto problem = reactionBaseMethodProblem(r); !problem.empty())
             report(diag, "V2-MTH-012", r.symbol, path + "/methods", problem);
         checkLogKInputs(diag, r, path);
+        checkUnusedVolume(diag, r, path);
         checkCovariances(diag, r, r.reaction_properties, "reaction_properties", path);
         std::map<std::string, double> balance;
         bool complete = !r.stoichiometry.empty();

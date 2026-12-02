@@ -183,7 +183,7 @@ struct ThermoBatch::Impl
     }
 
     // select functions
-    auto selectResultsSubst ( ThermoPropertiesSubstance tps ) -> vThScalar
+    auto selectResultsSubst ( const ThermoPropertiesSubstance& tps ) -> vThScalar
     {
         vThScalar resultsSubst;
         for( auto name : properties)
@@ -231,7 +231,7 @@ struct ThermoBatch::Impl
         return resultsSolvent;
     }
 
-    auto selectResultsReact ( ThermoPropertiesReaction tpr ) -> vThScalar
+    auto selectResultsReact ( const ThermoPropertiesReaction& tpr ) -> vThScalar
     {
         vThScalar resultsReac;
         for( auto name : properties)
@@ -304,19 +304,20 @@ struct ThermoBatch::Impl
         addTPpairs(tpp);
     }
 
-    auto selectProvidedSubstancesProperties(vtps vTps) -> void
+    auto selectProvidedSubstancesProperties(const vtps& vTps) -> void
     {
         results.clear();
-        for (auto result : vTps)
+        for (const auto& result : vTps)
         {
             results.push_back(selectResultsSubst(result));
         }
     }
 
-    auto selectProvidedReactionsProperties(vtpr vTpr) -> void
+    auto selectProvidedReactionsProperties(const vtpr& vTpr) -> void
     {
         results.clear();
-        for (auto result : vTpr)
+        results.reserve(vTpr.size());
+        for (const auto& result : vTpr)
         {
             results.push_back(selectResultsReact(result));
         }
@@ -644,7 +645,7 @@ auto ThermoBatch::digits() -> const std::map<std::string, int>
     return pimpl->givenPropertyDigits;
 }
 
-auto ThermoBatch::results() -> const vvThScalar
+auto ThermoBatch::results() -> const vvThScalar&
 {
     return pimpl->results;
 }

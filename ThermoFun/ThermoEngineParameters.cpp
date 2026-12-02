@@ -37,12 +37,12 @@ auto ThermoEngine::Impl::valueOf(const ParameterRef& ref) const -> model::Quanti
     model::ReactionRecord r;
     if (isOfReaction(ref))
     {
-        r = *model::withParameterSets(database.getReaction(ref.symbol).record(), database.parameterSets());
+        r = *withImplementations(database.getReaction(ref.symbol).record());
         found = model::findValue(r, ref);
     }
     else
     {
-        s = *model::withParameterSets(database.getSubstance(ref.symbol).record(), database.parameterSets());
+        s = *withImplementations(database.getSubstance(ref.symbol).record());
         found = model::findValue(s, ref);
     }
     // a constant of the method that the record does not replace
@@ -131,6 +131,7 @@ auto ThermoEngine::Impl::editValue(const ParameterRef& ref, Edit edit) -> void
 
 auto ParameterHandle::value() const -> double
 {
+    engine_->pimpl->dropStaleResults();   // checks preferences changed since the handle was made
     return engine_->pimpl->valueOf(ref_).value;
 }
 
@@ -138,6 +139,7 @@ auto ParameterHandle::setValue(double value_si) -> void
 {
     const auto ref = ref_;
     auto& impl = *engine_->pimpl;
+    impl.dropStaleResults();
     const auto current = impl.valueOf(ref);
     impl.editValue(ref, [&](auto& record) {
         auto* value = model::findValue(record, ref);
@@ -152,6 +154,7 @@ auto ParameterHandle::setValue(double value_si) -> void
 
 auto ParameterHandle::uncertainty() const -> std::optional<double>
 {
+    engine_->pimpl->dropStaleResults();
     const auto q = engine_->pimpl->valueOf(ref_);
     if (!q.uncertainty)
         return std::nullopt;

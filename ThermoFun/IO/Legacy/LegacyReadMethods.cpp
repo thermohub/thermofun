@@ -189,7 +189,7 @@ auto readTable(const json& table) -> TableData
     t.temperatures = vec("temperatures");
     t.pressures = vec("pressures");
     static const std::pair<const char*, const char*> names[] = {
-        {"gibbs_energy", "G"}, {"enthalpy", "H"}, {"volume", "V"}, {"heat_capacity_cp", "Cp"}};
+        {"gibbs_energy", "G"}, {"enthalpy", "H"}, {"volume", "V"}, {"heat_capacity_cp", "Cp"}, {"logK", "logK"}};
     for (const auto& n : names)
     {
         auto v = vec(n.first);
@@ -225,6 +225,16 @@ void readEntryKeys(const json& entry, const legacy::LegacyMethod& method, const 
         app.applicability = readLimits(entry);
         if (entry.contains(legacy::TpTable) && entry[legacy::TpTable].is_object())
             app.table = readTable(entry[legacy::TpTable]);
+        // the interpolation of a table, as GEM-Selektor writes it (log K tables: lagrange, order 1)
+        if (entry.contains("interpolation") && entry["interpolation"].is_string())
+        {
+            const auto word = entry["interpolation"].get<std::string>();
+            app.interpolation = fromString<Interpolation>(word);
+            if (!app.interpolation)
+                report(c, Severity::Warning, "V2-VOC-001", "interpolation", unknownWordMessage<Interpolation>(word));
+        }
+        if (entry.contains("interpolation_order") && entry["interpolation_order"].is_number_integer())
+            app.interpolation_order = entry["interpolation_order"].get<int>();
     }
 }
 

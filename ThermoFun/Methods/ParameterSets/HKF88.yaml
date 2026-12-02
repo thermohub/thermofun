@@ -4,7 +4,7 @@ parameter_sets:
     method: HKF88
     implementation: reaktoro
     formula_units: {T: K, P: bar, rho: g/cm3, energy: cal/mol}
-    description: "Universal constants of the HKF equation of state of aqueous species and of its g function, Reaktoro digits. eta in A cal/mol; theta in K; psi and Pr in bar; Tr in K; zeta in A; Zr, Yr: Born functions at Tr, Pr; ag, bg: g function in the units of the paper; af: the difference function f of the g function, used at 155-355 C below 1000 bar (region II). Dmax in g/cm3: above this density of water the model warns that it is out of its range. The two implementations have different digits of these numbers, both kept to reproduce each code."
+    description: "Universal constants of the HKF equation of state of aqueous species and of its g function, Reaktoro digits. eta in A cal/mol; theta in K; psi and Pr in bar; Tr in K; zeta in A; Zr, Yr: Born functions at Tr, Pr; ag, bg: g function in the units of the paper; af: the difference function f of the g function, used at 155-355 C below 1000 bar (region II). Tfmax in K: above 355 C below 1000 bar, f fades out to 0 at Tfmax (a cosine weight, so g and its T derivative stay continuous); 628.15 K (355 C) is the rule of SUPCRT92, with the jump of g at 355 C. Dmax in g/cm3: above this density of water the model warns that it is out of its range. The two implementations have different digits of these numbers, both kept to reproduce each code."
     data_sources: ["Tanger and Helgeson (1988); Shock et al. (1992)"]
     parameters:
       eta: 1.66027e+05
@@ -26,11 +26,12 @@ parameter_sets:
       af2: -1.504956e-10
       af3: 5.017990e-14
       Dmax: 1.4
+      Tfmax: 628.15
   HKF88_gems_constants_v1:
     method: HKF88
     implementation: gems
     formula_units: {T: K, P: bar, rho: g/cm3, energy: cal/mol}
-    description: "Universal constants of the HKF equation of state of aqueous species and of its g function, GEMS digits. eta in A cal/mol; theta in K; psi and Pr in bar; Tr in K; zeta in A; Zr, Yr: Born functions at Tr, Pr; ag, bg: g function in the units of the paper; af: the difference function f of the g function, used at 155-355 C below 1000 bar (region II). Dmax in g/cm3: above this density of water the model warns that it is out of its range. The two implementations have different digits of these numbers, both kept to reproduce each code."
+    description: "Universal constants of the HKF equation of state of aqueous species and of its g function, GEMS digits. eta in A cal/mol; theta in K; psi and Pr in bar; Tr in K; zeta in A; Zr, Yr: Born functions at Tr, Pr; ag, bg: g function in the units of the paper; af: the difference function f of the g function, used at 155-355 C below 1000 bar (region II). Tfmax in K: above 355 C below 1000 bar, f fades out to 0 at Tfmax (a cosine weight, so g and its T derivative stay continuous); 628.15 K (355 C) is the rule of SUPCRT92, with the jump of g at 355 C. Dmax in g/cm3: above this density of water the model warns that it is out of its range. The two implementations have different digits of these numbers, both kept to reproduce each code."
     data_sources: ["Tanger and Helgeson (1988); Shock et al. (1992)"]
     parameters:
       eta: 0.166027e6
@@ -52,3 +53,4 @@ parameter_sets:
       af2: -0.1504956e-09
       af3: 0.5017997e-13
       Dmax: 1.4
+      Tfmax: 628.15

@@ -40,10 +40,10 @@ class TestThermoEngine(unittest.TestCase):
         assert self.engine2.thermoPropertiesReaction(298.15, 1e5, "Meionite-Ca").log_equilibrium_constant.val == pytest.approx(80.872540, 1e-5, 1e-14)
         assert self.engine2.thermoPropertiesReaction(423.15, 4.8E5, "Meionite-Ca").log_equilibrium_constant.val == pytest.approx(28.2388856, 1e-5, 1e-14)  # MurnaghanHP98 from 1 bar (gems: 28.243089)
         assert self.engine2.thermoPropertiesReaction(298.15, 0, "Meionite-Ca + 25H+ = HCO3- + 6H4SiO4@ + 4Ca+2 + 6Al+3").log_equilibrium_constant.val == pytest.approx(80.8666314, 1e-5, 1e-14)  # at Psat (0.03 bar): V from 1 bar (gems: 80.872585)
-        assert self.engine2.thermoPropertiesReaction(873.15, 5000e5, "Meionite-Ca + 25H+ = HCO3- + 6H4SiO4@ + 4Ca+2 + 6Al+3").reaction_heat_capacity_cp.val == pytest.approx(-1091.612, 1e-5, 1e-14)
-        assert self.engine2.thermoPropertiesReaction(873.15, 5000e5, "Meionite-Ca + 25H+ = HCO3- + 6H4SiO4@ + 4Ca+2 + 6Al+3").reaction_entropy.val == pytest.approx(-1704.130129, 1e-5, 1e-14)
-        assert self.engine2.thermoPropertiesReaction(873.15, 5000e5, "Meionite-Ca + 25H+ = HCO3- + 6H4SiO4@ + 4Ca+2 + 6Al+3").reaction_volume.val == pytest.approx(-60.00281e-5, 1e-5, 1e-19)  # m3/mol
-        assert self.engine2.thermoPropertiesReaction(873.15, 5000e5, "Meionite-Ca + 25H+ = HCO3- + 6H4SiO4@ + 4Ca+2 + 6Al+3").reaction_enthalpy.val == pytest.approx(-1139936.314, 1e-5, 1e-14)  # gems: -1139970.03233
+        assert self.engine2.thermoPropertiesReaction(873.15, 5000e5, "Meionite-Ca + 25H+ = HCO3- + 6H4SiO4@ + 4Ca+2 + 6Al+3").reaction_heat_capacity_cp.val == pytest.approx(-1153.2536, 1e-5, 1e-14)  # H4SiO4@ (log K, dV = 0): at the data pressure, then its constant V0
+        assert self.engine2.thermoPropertiesReaction(873.15, 5000e5, "Meionite-Ca + 25H+ = HCO3- + 6H4SiO4@ + 4Ca+2 + 6Al+3").reaction_entropy.val == pytest.approx(-1742.55475, 1e-5, 1e-14)  # H4SiO4@ at the data pressure
+        assert self.engine2.thermoPropertiesReaction(873.15, 5000e5, "Meionite-Ca + 25H+ = HCO3- + 6H4SiO4@ + 4Ca+2 + 6Al+3").reaction_volume.val == pytest.approx(-59.445031e-5, 1e-5, 1e-19)  # m3/mol; H4SiO4@: constant V0 52.2 cm3/mol
+        assert self.engine2.thermoPropertiesReaction(873.15, 5000e5, "Meionite-Ca + 25H+ = HCO3- + 6H4SiO4@ + 4Ca+2 + 6Al+3").reaction_enthalpy.val == pytest.approx(-1170258.865, 1e-5, 1e-14)  # H4SiO4@ at the data pressure + V0 (P - Pdata) (gems, V from the reactants at T, P: -1139970.03233)
 
     def test_properties_substance_from_reaction(self):
         reacLit2 = '''{

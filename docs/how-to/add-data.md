@@ -527,9 +527,23 @@ The pressure term comes from one place only:
 
 | The reaction | The substance | What happens |
 |---|---|---|
-| Changes with P: a model of log K with P, a volume method with a volume that is not 0, or its reactants | any | The reaction and the other substances at P. The method of the substance adds no second term. |
-| Does not change with P | has a method for the pressure, for example `ConstantVolume`, `IdealGas` or a fluid such as `PengRobinson78` | All at the pressure of the log K data, then that method, so dG/dP = V. This pressure is the largest of the reference pressure, the saturation pressure of water (the critical pressure above the critical temperature) and the pressure at which water has the density `rho_min` of `DataPressure.yaml` (420 kg/m3). So the other substances stay in dense water, also above the critical temperature, and G has no jump. |
-| Does not change with P | no such method | The other substances at P. Log K does not depend on P. |
+| A model in P: a model or table of log K in P, a volume method other than `ReactionConstantVolume`, or its reactants | no method for the pressure | The reaction and the other substances at P. V of the substance is dG/dP. |
+| Gives `dV` (also 0), with or without `ReactionConstantVolume` | no method for the pressure | A constant volume from the chain at the reference state: V0 = (dV - sum of nu_i V_i) / nu, with V_i of the record of each other substance where its own methods calculate a volume (the values dV was made from), else its own value; a substance whose methods give no volume is a missing link (next row). A V0 that only remains of rounding is 0. All at the pressure of the data (below), then V0 (P - Pdata), so V = V0 at every T and P. |
+| No `dV`, or another substance of the reaction has no volume | no method for the pressure | A link of the chain is missing, so no effect of P: all at the pressure of the data, V = 0 (status not defined, the note names the missing link), and G does not change with P. An unknown volume counts as 0, as in GEMS. With `fallback_to_reference_properties` and a V in the record of the substance, that V is used as a constant volume instead. |
+| A model in P (first row) | has a method for the pressure | The reaction is used; the method of the substance is not, so P does not count twice. `validate` gives V2-MTH-031. |
+| No model in P (also with `dV` and `ReactionConstantVolume`) | has a method for the pressure, for example `ConstantVolume`, `IdealGas` or a fluid such as `PengRobinson78` | The own method wins, as an own Cp does for T: all at the pressure of the data, then that method, so dG/dP = V. If `dV` gives another volume at the reference state, `validate` gives V2-MTH-032. |
+
+The pressure of the data is the largest of the reference pressure, the saturation pressure of water (the critical pressure
+above the critical temperature) and the pressure at which water has the density `rho_min` of `DataPressure.yaml`
+(420 kg/m3). So the other substances stay in dense water, also above the critical temperature, and G has no jump. A
+`dV` given as 0 is a value (a decision of the data); only a missing `dV` is unknown.
+
+To give a substance from a reaction its own volume, give it `ConstantVolume` (with V in its standard state properties) and keep
+the reaction without a model in P. Its volume is then used at every T and P. (A base method such as `HKF88` makes the substance
+direct: it is then calculated from its own methods, and the reaction is not used.)
+
+A gas among the other substances of the reaction is in its standard state, the ideal gas at the standard pressure, as log K
+has it: its pressure term and fugacity coefficient do not come into the substance.
 
 The catalog says for each method if it depends on T, P or both: `tf.methods.catalog()`, key `depends_on`.
 
@@ -631,7 +645,8 @@ assert abs(t.gibbs_energy.val + 1100) < 1e-6
 | The properties of the substances | No method: the engine calculates the reaction from its substances. |
 
 Add `ReactionConstantVolume` or `ReactionVolumePolynomial` for the effect of pressure. **A reaction without a volume method has no
-pressure correction, also if it gives `dV`.**
+pressure correction, also if it gives `dV`.** Its V is then not defined (0); a substance defined by it takes `dV` for its constant
+volume (see 5.5). `validate` gives V2-MTH-030 for a `dV` that no method of the reaction uses.
 
 <!-- file: reaction.yaml -->
 ```yaml

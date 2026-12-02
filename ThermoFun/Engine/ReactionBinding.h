@@ -30,6 +30,10 @@ auto canBindReaction(const ReactionRecord& record, const std::map<std::string, M
 /// R: the gas constant of the calculation (engine option physical_constants)
 auto bindReaction(std::shared_ptr<const ReactionRecord> record, const std::map<std::string, MethodDefinition>* definitions = nullptr, double R = R_CONSTANT) -> std::shared_ptr<const BoundReaction>;
 
+/// True if the base method copies a volume of the record that no method uses: no volume method, G does not change with P,
+/// and V is given and not 0. Then V is not defined, and U and A have no P V term (V2-MTH-030). tpr: the result of the base method.
+auto volumeUnused(const BoundReaction& bound, const ThermoPropertiesReaction& tpr) -> bool;
+
 /// The properties of a bound reaction at T (K) and P (Pa). solvent: if the methods need it.
 auto executeReaction(const BoundReaction& bound, double T, double P, const PropertiesSolvent* solvent) -> ThermoPropertiesReaction;
 

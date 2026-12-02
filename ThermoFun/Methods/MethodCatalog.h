@@ -39,6 +39,20 @@ private:
 /// a0 to a6, when it makes its terms from dCp and the reference values.
 auto readsReferenceValues(const MethodApplication& application) -> bool;
 
+struct ReactionRecord;
+struct SubstanceRecord;
+
+/// True if the methods of the record carry the effect of P: a log K table in T and P, a model of log K in P, or a volume
+/// method with a volume of reaction. Then a substance defined by the reaction takes its V from the reaction (dG/dP), not from its own record.
+auto methodsCarryPressure(const ReactionRecord& record) -> bool;
+
+/// True if the methods of a reaction record have a model of P: a log K table in T and P, a base method in P, or a volume method other than
+/// ReactionConstantVolume. A constant dV (with ReactionConstantVolume) is not a model: the own volume of a substance defined by it wins over it.
+auto methodsHavePressureModel(const ReactionRecord& record) -> bool;
+
+/// True if the record of a substance has its own pressure term: a method in P that is not a base method (ConstantVolume, ...)
+auto hasOwnPressureMethod(const SubstanceRecord& record) -> bool;
+
 } // namespace ThermoFun::model
 
 #endif

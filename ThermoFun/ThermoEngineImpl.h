@@ -173,7 +173,7 @@ struct ThermoEngine::Impl
 
     auto cachedSubstance(double T, double& P, const std::string& symbol) const -> ThermoPropertiesSubstance
     {
-        return cached(substance_results, T, P, symbol, -1, [&] { return thermoPropertiesSubstance(T, P, symbol); });
+        return cached(substance_results, T, P, symbol, gasStandardState() ? 1 : -1, [&] { return thermoPropertiesSubstance(T, P, symbol); });
     }
 
     auto cachedElectro(double T, double& P, const std::string& symbol, int state) const -> ElectroPropertiesSolvent
@@ -203,6 +203,9 @@ struct ThermoEngine::Impl
     /// A record with the implementations of the preferences
     auto withImplementations(std::shared_ptr<const model::SubstanceRecord> record) const -> std::shared_ptr<const model::SubstanceRecord>;
     auto withImplementations(std::shared_ptr<const model::ReactionRecord> record) const -> std::shared_ptr<const model::ReactionRecord>;
+    /// A missing dH, dS or dCp of a reaction from the values of the records of the substance it defines and of its other substances at the
+    /// reference state, where all of them give it (GEMS stores them, and recalculates the reaction from them). Else the method completes it.
+    auto withValuesFromSubstances(std::shared_ptr<const model::ReactionRecord> record) const -> std::shared_ptr<const model::ReactionRecord>;
 
     /// The sum of the entropies of the elements of a formula, for a change of the energy reference. A value that a record of the
     /// database does not give comes from the element table of ChemicalFun, with a warning.
@@ -231,6 +234,24 @@ struct ThermoEngine::Impl
     auto boundSolvent(const Substance& substance) const -> std::shared_ptr<const model::BoundSolvent>;
 
     auto substanceOptions() const -> model::SubstanceOptions;
+
+    /// A gas among the reactants of a defining reaction: the properties of its standard state, the pure ideal gas at p0, at T
+    /// (log K refers to it). G does not change with P, so the gas adds nothing to dG/dP and to V of the substance it defines.
+    auto standardStateOfGas(double T, const std::string& symbol) const -> ThermoPropertiesSubstance;
+
+    /// True while standardStateOfGas runs in this thread: the gases have no pressure term and no fugacity coefficient
+    /// (as preferences.useStandardStateOfGases), and their results are cached apart (state 1)
+    static auto gasStandardState() -> bool&;
+
+    /// Gases in their standard state while it lives (see gasStandardState)
+    struct GasStandardStateScope
+    {
+        bool before = gasStandardState();
+        GasStandardStateScope() { gasStandardState() = true; }
+        ~GasStandardStateScope() { gasStandardState() = before; }
+        GasStandardStateScope(const GasStandardStateScope&) = delete;
+        auto operator=(const GasStandardStateScope&) -> GasStandardStateScope& = delete;
+    };
 
     /// The constants of physics of the calculation (option physical_constants)
     auto physics() const -> const PhysicalConstants& { return physicalConstants(preferences.physical_constants); }
@@ -384,6 +405,25 @@ struct ThermoEngine::Impl
 
     /// True if the properties of a reaction change with P: from a model of log K, from a method of its volume with a volume that is not 0, or from its species
     auto reactionCarriesPressure(const Reaction& reaction) const -> bool;
+    /// Where the effect of P on a substance defined by a reaction comes from (the chain of its volume)
+    enum class ChainPressure
+    {
+        Own,             ///< its own pressure method; the reaction has no model in P (a constant dV of the reaction is not used)
+        Model,           ///< the reaction has a model in P (log K in P, a volume model), and every other species has a volume
+        ConstantVolume,  ///< the reaction gives dV (also 0) and every other species has a volume at the reference state: constant V0
+        None,            ///< a link is missing (no dV, or a species without a volume): no effect of P, V = 0
+        RecordVolume     ///< a link is missing, fallback_to_reference_properties and the record gives V: that V as a constant volume (V0)
+    };
+    /// The chain of the volume of a substance defined by a reaction. V0: the constant volume (J/bar) for ConstantVolume;
+    /// missing: the missing link for None
+    auto chainPressure(const Substance& substance, const Reaction& reaction, double& V0, std::string& missing) const -> ChainPressure;
+    /// The volume (J/bar) of another species of a defining reaction at the reference state, for the chain: that of its record where its own
+    /// methods calculate a volume (the values dV was made from), else its own (assigned, or that of its chain). fromRecord: the record was used
+    auto chainVolume(const Substance& other, double Tr, double Pr, bool& fromRecord) const -> Reaktoro_::ThermoProperty;
+    /// None, or RecordVolume with the fallback to the record (V0: the volume of the record)
+    auto noVolume(const Substance& substance, double& V0) const -> ChainPressure;
+    /// True if the reaction changes with P through a model (log K in P, a volume method other than ReactionConstantVolume, its species)
+    auto reactionPressureModel(const Reaction& reaction) const -> bool;
 
     /// True if a substance is calculated from its defining reaction, by its record and the sources.
     auto comesFromReaction(const Substance& substance) const -> bool;
@@ -440,8 +480,6 @@ struct ThermoEngine::Impl
     /// The properties in the form of the methods: V in m3/mol
     static auto valuesOf(const ThermoPropertiesSubstance& tps) -> model::MethodResult;
 
-    /// True if a substance defined by this reaction takes its pressure term from its own method. Else there would be two of them.
-    auto pressureFromRecord(const Substance& substance, const Reaction& reaction) const -> bool;
 
     auto thermoPropertiesReaction(double T, double &P, std::string symbol) const -> ThermoPropertiesReaction;
 

@@ -219,9 +219,13 @@ auto ThermoEngine::Impl::substanceDerivative(double T, double& P, const Substanc
         raw = reacDCthermoProperties(T, P, substance, unused);
         const Reaction reaction = database.getReaction(substance.reactionSymbol());
         const model::DefiningReactionGuard no_cycle(symbol);
-        const bool ownTerm = pressureFromRecord(substance, reaction);
+        double V0 = 0.0;
+        std::string missing;
+        const auto chain = chainPressure(substance, reaction, V0, missing);
+        const bool ownTerm = chain == ChainPressure::Own;
+        const bool noPressure = chain == ChainPressure::None;
         double Pdata = dataPressure(T, substance);
-        const bool fromData = ownTerm;
+        const bool fromData = chain != ChainPressure::Model;
         double& Pcalc = fromData ? Pdata : P;
         const auto r = reactionDerivative(T, Pcalc, reaction, ref);
         d = {r.reaction_gibbs_energy.val, r.reaction_enthalpy.val, r.reaction_entropy.val, r.reaction_heat_capacity_cp.val, r.reaction_volume.val};
@@ -229,7 +233,18 @@ auto ThermoEngine::Impl::substanceDerivative(double T, double& P, const Substanc
         for (const auto& [other, coefficient] : reactants)
             if (other != symbol)
             {
-                const auto o = substanceDerivative(T, Pcalc, database.getSubstance(other), ref);
+                // a gas in its standard state, as in reacDCthermoProperties: at p0, and no V
+                const auto otherSubstance = database.getSubstance(other);
+                const bool gas = otherSubstance.aggregateState() == AggregateState::type::GAS;
+                auto o = [&] {
+                    if (!gas)
+                        return substanceDerivative(T, Pcalc, otherSubstance, ref);
+                    const GasStandardStateScope scope;
+                    double p0 = otherSubstance.referenceP();
+                    return substanceDerivative(T, p0, otherSubstance, ref);
+                }();
+                if (gas)
+                    o.V = 0.0;
                 d.G -= coefficient * o.G;
                 d.H -= coefficient * o.H;
                 d.S -= coefficient * o.S;
@@ -242,6 +257,41 @@ auto ThermoEngine::Impl::substanceDerivative(double T, double& P, const Substanc
         d.S /= nu;
         d.Cp /= nu;
         d.V /= nu;
+        if (noPressure)
+            d.V = 0.0;  // see reacDCthermoProperties: no volume, no effect of P
+        if (chain == ChainPressure::RecordVolume)
+        {
+            const double seedV = own && ref.parameter == "V" ? 1.0 : 0.0;  // the volume of the record
+            d.V = seedV;
+            d.G += seedV * (P - Pdata);
+            d.H += seedV * (P - Pdata);
+        }
+        if (chain == ChainPressure::ConstantVolume)
+        {
+            // V0 = (dV - sum nu_i V_i(Tr, Pr)) / nu, and G, H get V0 (P - Pdata)
+            double dV0 = ref.symbol == reaction.symbol() && ref.method.empty() && ref.parameter == "dV" ? 1.0 : 0.0;
+            const double Tr = reaction.referenceT();
+            for (const auto& [other, coefficient] : reactants)
+            {
+                if (other == symbol)
+                    continue;
+                const auto otherSubstance = database.getSubstance(other);
+                const auto otherKind = kindOf(otherSubstance);
+                if (otherSubstance.aggregateState() == AggregateState::type::GAS || otherKind.isHydrogen || otherKind.isElectron)
+                    continue;
+                double Pr = reaction.referenceP();
+                // as chainPressure: the volume of the record where the own methods calculate one
+                bool fromRecord = false;
+                chainVolume(otherSubstance, Tr, Pr, fromRecord);
+                const double dVi = fromRecord ? (ref.symbol == other && ref.method.empty() && ref.parameter == "V" ? 1.0 : 0.0)
+                                              : substanceDerivative(Tr, Pr, otherSubstance, ref).V;
+                dV0 -= coefficient * dVi;
+            }
+            dV0 /= nu;
+            d.V = dV0;
+            d.G += dV0 * (P - Pdata);
+            d.H += dV0 * (P - Pdata);
+        }
         if (ownTerm)
         {
             // see reacDCthermoProperties

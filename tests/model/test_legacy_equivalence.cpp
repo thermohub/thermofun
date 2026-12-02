@@ -186,8 +186,6 @@ void compareGetters(const std::string& kind, const std::string& frozen, const st
             va.resize(vb.size());
         if (va.size() == 1 && std::fabs(va[0]) < 1e-30)
             va.clear();
-        if (va.size() == 1 && va[0] == 7777777.0)  // the mark of GEMS exports for no value (LEG-QRK-013): the record holds no value
-            va.clear();
         bool same = va.size() == vb.size();
         for (size_t i = 0; same && i < va.size(); ++i)
             same = std::fabs((isError ? std::fabs(va[i]) : va[i]) - vb[i]) <= 1e-13 * std::max(std::fabs(va[i]), std::fabs(vb[i]));

@@ -41,7 +41,8 @@ auto makeConstantReactionProperties(ReactionInputs inputs) -> std::shared_ptr<co
 
 /// log K from a table in T: temperatures in K, ascending. order 0: natural cubic spline. Above 0: Lagrange polynomial of this
 /// order through the nearest points, as in GEMS. Without a table the method does nothing, as in the legacy code.
-auto makeLogKTable(std::vector<double> temperatures, std::vector<double> logK, int order, ReactionInputs inputs) -> std::shared_ptr<const ReactionMethod>;
+/// A table of log K in T, or in T and P (logK[ip * nT + iT], P in Pa); order 0 is a natural spline in T, else Lagrange of that order
+auto makeLogKTable(std::vector<double> temperatures, std::vector<double> pressures, std::vector<double> logK, int order, ReactionInputs inputs) -> std::shared_ptr<const ReactionMethod>;
 
 auto makeDolejsManning10(ReactionInputs inputs) -> std::shared_ptr<const ReactionMethod>;
 auto makeMarshallFranck81(ReactionInputs inputs) -> std::shared_ptr<const ReactionMethod>;

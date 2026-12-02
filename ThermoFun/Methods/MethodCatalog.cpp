@@ -3,6 +3,9 @@
 
 #include "MethodCatalog.h"
 
+#include <ThermoFun/Model/ReactionRecord.h>
+#include <ThermoFun/Model/SubstanceRecord.h>
+
 #include <ThermoFun/Methods/Water/WaterZhangDuan2005.h>
 
 #include <algorithm>
@@ -307,7 +310,7 @@ auto substanceMethods() -> std::vector<MethodSpec>
     m.push_back(Spec("HKF88", "Revised HKF equation of state", "Calculates the properties of an aqueous species from the revised Helgeson-Kirkham-Flowers equation of state.",
                      "Tanger and Helgeson (1988); Shock et al. (1992)")
                     .alias({"HKFReaktoro", "HKFGems"}).base().classes(solutes).solvent().dielectric().impl({"reaktoro", "gems"}).add(hkfParameters())
-                    .variable("g", "Ao", "the g function of Shock et al. (1992): the shift of the effective electrostatic radius with T and P (0 for a neutral species); its term f only at 155-355 C below 1000 bar, as SUPCRT92; below 350 kg/m3 of water held at its value at 350 kg/m3")
+                    .variable("g", "Ao", "the g function of Shock et al. (1992): the shift of the effective electrostatic radius with T and P (0 for a neutral species); its term f at 155-355 C below 1000 bar, as SUPCRT92, with the default Tfmax; a higher Tfmax lets f fade out up to Tfmax; below 350 kg/m3 of water held at its value at 350 kg/m3")
                     .variable("re", "Ao", "the effective electrostatic radius of the species at T and P (0 for a neutral species)")
                     .variable("omega", "J/mol", "the conventional Born coefficient at T and P")
                     .variable("omega_reference", "J/mol", "the Born coefficient at the reference T and P (the parameter omega)")
@@ -320,7 +323,8 @@ auto substanceMethods() -> std::vector<MethodSpec>
                                     {"Tr", "reference T, K"}, {"Pr", "reference P, bar"}, {"Zr", "Born function Z at the reference"}, {"Yr", "Born function Y at the reference"},
                                     {"zeta", "parameter of the effective radius, A"}, {"gr", "g function at the reference"},
                                     {"ag1", "coefficient of a_g"}, {"ag2", "coefficient of a_g"}, {"ag3", "coefficient of a_g"}, {"bg1", "coefficient of b_g"}, {"bg2", "coefficient of b_g"}, {"bg3", "coefficient of b_g"},
-                                    {"af1", "coefficient of f(T)"}, {"af2", "coefficient of f(P)"}, {"af3", "coefficient of f(P)"}, {"Dmax", "largest density of water of the model, g/cm3"}})));
+                                    {"af1", "coefficient of f(T)"}, {"af2", "coefficient of f(P)"}, {"af3", "coefficient of f(P)"}, {"Dmax", "largest density of water of the model, g/cm3"},
+                                    {"Tfmax", "T where the difference function f of the g function has faded out, K, 628.15 (355 C) or more; 628.15: f only in region II, as SUPCRT92"}})));
     {
         Spec s("AkinfievDiamond03", "Model of Akinfiev and Diamond", "Calculates the properties of a dissolved gas or neutral species from those of the gas and of water.",
                "Akinfiev and Diamond (2003)");
@@ -520,7 +524,7 @@ auto reactionMethods() -> std::vector<MethodSpec>
                      "It reads dCp too: without dCp it is van 't Hoff, without dH and dS a constant log K. "
                      "It is LogKPolynomial with three terms: a0 = (dS - dCp (1 + ln Tr)) / (R ln 10), a2 = -(dH - dCp Tr) / (R ln 10), a3 = dCp / (R ln 10).")
                     .alias({"LogKExtrap3T"}).logK().impl({"selected", "gems"}).add(unused(logKCoefficients(false))).add(unused(reactionCpCoefficients(false))));
-    m.push_back(Spec("LogKTable", "Table of log K", "Interpolates a table of log K(T), with Lagrange polynomials or a cubic spline.")
+    m.push_back(Spec("LogKTable", "Table of log K", "Interpolates a table of log K(T), with Lagrange polynomials or a cubic spline, or of log K(T, P): one row in T for each pressure, combined with Lagrange polynomials in P.")
                     .alias({"LogKLagrange"}).logK());
     m.push_back(Spec("MarshallFranck81", "Ion product of water of Marshall and Franck", "Calculates log K = a + b/T + c/T2 + d/T3 + (e + f/T + g/T2) log10(density of water).", "Marshall and Franck (1981)")
                     .alias({"FrantzMarshall", "MarshallFranck78"}).logK().solvent()
@@ -656,6 +660,52 @@ auto readsReferenceValues(const MethodApplication& application) -> bool
         if (application.parameters.count(a))
             return false;  // as MethodRegistry: any of a0 to a6 makes the coefficients of log K
     return true;
+}
+
+auto methodsCarryPressure(const ReactionRecord& record) -> bool
+{
+    // a table of log K in T and P has the effect of P in it
+    for (const auto& a : record.methods)
+        if (a.method == "LogKTable" && a.table && a.table->pressures.size() >= 2)
+            if (const auto it = a.table->values.find("logK"); it != a.table->values.end() && it->second.size() == a.table->temperatures.size() * a.table->pressures.size())
+                return true;
+    const auto volume = record.reaction_properties.find(ReactionPropertyName::dV);
+    const bool hasVolume = volume != record.reaction_properties.end() && volume->second.value != 0.0;
+    for (const auto& a : record.methods)
+    {
+        const auto* spec = MethodCatalog::instance().find(a.method, OperatesOn::Reaction);
+        if (!spec || (spec->depends_on != Dependence::P && spec->depends_on != Dependence::TP))
+            continue;
+        // a model of log K has P in it; a method of the volume works on the reference volume of the reaction
+        if (spec->reaction_contributes_to.base || hasVolume)
+            return true;
+    }
+    return false;
+}
+
+auto methodsHavePressureModel(const ReactionRecord& record) -> bool
+{
+    for (const auto& a : record.methods)
+    {
+        if (a.method == "LogKTable")
+        {
+            if (a.table && a.table->pressures.size() >= 2)
+                return true;
+            continue;
+        }
+        const auto* spec = MethodCatalog::instance().find(a.method, OperatesOn::Reaction);
+        if (spec && (spec->depends_on == Dependence::P || spec->depends_on == Dependence::TP) && a.method != "ReactionConstantVolume")
+            return true;
+    }
+    return false;
+}
+
+auto hasOwnPressureMethod(const SubstanceRecord& record) -> bool
+{
+    return std::any_of(record.methods.begin(), record.methods.end(), [](const auto& a) {
+        const auto* spec = MethodCatalog::instance().find(a.method, OperatesOn::Substance);
+        return spec && !spec->contributes_to.base && (spec->depends_on == Dependence::P || spec->depends_on == Dependence::TP);
+    });
 }
 
 } // namespace ThermoFun::model
