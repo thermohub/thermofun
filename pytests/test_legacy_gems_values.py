@@ -6,6 +6,7 @@
 # - the value 7777777 is used as given: GEMS databases give it where no value was measured (LEG-QRK-013).
 
 import json
+import math
 
 import pytest
 
@@ -122,16 +123,27 @@ def test_a_reaction_with_its_own_values_keeps_them(tmp_path):
     assert tf.ThermoEngine(str(path)).thermoPropertiesReaction(298.15, 1e5, "AB").reaction_entropy.val == pytest.approx(50.0)
 
 
-def test_a_substance_at_other_reference_conditions_gives_no_values(tmp_path):
-    """A at 308.15 K, the reaction at 298.15 K: the sums would mix reference states, so the method completes (constant log K)."""
+def test_a_substance_at_other_reference_conditions_is_calculated_at_those_of_the_reaction(tmp_path):
+    """A has Tst 308.15 K, the reaction 298.15 K: the reaction's reference conditions apply, so A is calculated with its own
+    Cp (30) at 298.15 K: S = 20 + 30 ln(298.15/308.15), dS = 108.31 - S, dCp = 452.97 - 30."""
     defined_with_species_values(tmp_path, 2.2250738585072014e-308)
     path = tmp_path / "defined.json"
     doc = json.loads(path.read_text())
     doc["substances"][0]["Tst"] = 308.15
     path.write_text(json.dumps(doc))
-    e = tf.ThermoEngine(str(path))
-    assert e.thermoPropertiesReaction(298.15, 1e5, "AB").reaction_entropy.val != pytest.approx(88.31, rel=1e-3)
-    assert e.thermoPropertiesReaction(373.15, 1e5, "AB").log_equilibrium_constant.val == pytest.approx(4.0, abs=1e-9)
+    r = tf.ThermoEngine(str(path)).thermoPropertiesReaction(298.15, 1e5, "AB")
+    assert r.reaction_entropy.val == pytest.approx(108.31 - (20.0 + 30.0 * math.log(298.15 / 308.15)), rel=1e-6)
+    assert r.reaction_heat_capacity_cp.val == pytest.approx(452.97 - 30.0, rel=1e-6)
+
+
+def test_the_defined_substance_takes_the_reference_conditions_of_its_reaction(tmp_path):
+    """The record of AB says Tst 308.15 K; its values are used as they are, at the 298.15 K of the reaction."""
+    defined_with_species_values(tmp_path, 2.2250738585072014e-308)
+    path = tmp_path / "defined.json"
+    doc = json.loads(path.read_text())
+    doc["substances"][1]["Tst"] = 308.15
+    path.write_text(json.dumps(doc))
+    assert tf.ThermoEngine(str(path)).thermoPropertiesReaction(298.15, 1e5, "AB").reaction_entropy.val == pytest.approx(88.31, rel=1e-6)
 
 
 def test_the_values_from_the_substances_carry_their_uncertainty(tmp_path):

@@ -15,11 +15,20 @@ namespace ThermoFun
 auto ThermoEngine::Impl::boundReaction(const Reaction& reaction) const -> std::shared_ptr<const model::BoundReaction>
 {
     const auto record = reaction.record();
+    {
+        std::lock_guard<std::mutex> lock(bound_cache->mutex);
+        const auto it = bound_cache->reactions.find(record.get());
+        if (it != bound_cache->reactions.end())
+            return it->second;
+    }
+    // outside the lock: the values from the substances may calculate a substance, which takes the lock
+    const bool bindable = model::canBindReaction(*record, &database.methods());
+    const auto prepared = bindable ? withImplementations(withValuesFromSubstances(record)) : nullptr;
     std::lock_guard<std::mutex> lock(bound_cache->mutex);
     const auto it = bound_cache->reactions.find(record.get());
     if (it != bound_cache->reactions.end())
-        return it->second;
-    auto bound = model::canBindReaction(*record, &database.methods()) ? model::bindReaction(withImplementations(withValuesFromSubstances(record)), &database.methods(), physics().R) : nullptr;
+        return it->second;  // bound by another thread meanwhile
+    auto bound = bindable ? model::bindReaction(prepared, &database.methods(), physics().R) : nullptr;
     bound_cache->reactions[record.get()] = bound;
     bound_cache->reaction_records.push_back(record);
     return bound;
@@ -41,19 +50,35 @@ auto ThermoEngine::Impl::withValuesFromSubstances(std::shared_ptr<const model::R
                 defined = r;
     if (!defined)
         return record;
-    // every record at the reference conditions of the reaction, or the sums mean nothing
+    // The reference conditions are those of the reaction: the substance it defines takes them, so its record values are used as
+    // they are; another substance at other reference conditions is calculated with its own methods at Tr, Pr of the reaction
     const auto& ref = record->reference_conditions;
     auto same = [](double a, double b) { return std::abs(a - b) <= 1e-9 * std::max(std::abs(a), std::abs(b)); };
+    std::map<std::string, std::optional<ThermoPropertiesSubstance>> calculated;
+    auto atReference = [&](const std::string& symbol) -> const std::optional<ThermoPropertiesSubstance>& {
+        auto [it, inserted] = calculated.try_emplace(symbol);
+        if (inserted)
+        {
+            const auto& substance = database.getSubstance(symbol);
+            if (substance.thermoCalculationType() != SubstanceThermoCalculationType::type::REACDC)  // no chain of reactions here
+            {
+                try
+                {
+                    double P = ref.P;
+                    it->second = thermoPropertiesSubstance(ref.T, P, substance);
+                }
+                catch (const std::exception&)
+                {
+                }
+            }
+        }
+        return it->second;
+    };
     for (const auto& [symbol, nu] : record->stoichiometry)
-    {
         if (!database.containsSubstance(symbol))
             return record;
-        const auto& rc = database.getSubstance(symbol).record()->reference_conditions;
-        if (!same(rc.T, ref.T) || !same(rc.P, ref.P))
-            return record;
-    }
-    // sum of nu_i X_i over all substances of the reaction, if every record gives X (an empty marker of GEMS is no value);
-    // the standard uncertainty sqrt(sum (nu_i u_i)^2) of the records that give one
+    // sum of nu_i X_i over all substances of the reaction, if every one gives X (an empty marker of GEMS is no value);
+    // the standard uncertainty sqrt(sum (nu_i u_i)^2) of those that give one
     auto sumOf = [&](PropertyName name) -> std::optional<model::Quantity> {
         model::Quantity q;
         double u2 = 0.0;
@@ -61,24 +86,42 @@ auto ThermoEngine::Impl::withValuesFromSubstances(std::shared_ptr<const model::R
         for (const auto& [symbol, nu] : record->stoichiometry)
         {
             const auto r = database.getSubstance(symbol).record();
-            const auto it = r->standard_state_properties.find(name);
-            if (it == r->standard_state_properties.end() || (it->second.value != 0.0 && std::abs(it->second.value) < 1e-30))
-                return std::nullopt;
-            q.value += nu * it->second.value;
-            if (it->second.uncertainty)
+            double value = 0.0, u = 0.0;
+            if (r == defined || (same(r->reference_conditions.T, ref.T) && same(r->reference_conditions.P, ref.P)))
             {
-                hasUncertainty = true;
-                u2 += nu * nu * it->second.uncertainty->standard * it->second.uncertainty->standard;
+                const auto it = r->standard_state_properties.find(name);
+                if (it == r->standard_state_properties.end() || (it->second.value != 0.0 && std::abs(it->second.value) < 1e-30))
+                    return std::nullopt;
+                value = it->second.value;
+                if (it->second.uncertainty)
+                {
+                    hasUncertainty = true;
+                    u = it->second.uncertainty->standard;
+                }
             }
+            else
+            {
+                const auto& tps = atReference(symbol);
+                if (!tps)
+                    return std::nullopt;
+                const auto& x = name == PropertyName::H ? tps->enthalpy : name == PropertyName::S ? tps->entropy : tps->heat_capacity_cp;
+                if (x.sta.first == Reaktoro_::Status::notdefined)
+                    return std::nullopt;
+                value = x.val;
+                u = x.err;
+                hasUncertainty = hasUncertainty || u > 0;
+            }
+            q.value += nu * value;
+            u2 += nu * nu * u * u;
         }
         if (hasUncertainty)
         {
-            model::Uncertainty u;
-            u.standard = std::sqrt(u2);
-            u.kind = model::Uncertainty::Kind::Derived;
+            model::Uncertainty unc;
+            unc.standard = std::sqrt(u2);
+            unc.kind = model::Uncertainty::Kind::Derived;
             for (const auto& [symbol, nu] : record->stoichiometry)
-                u.sources.push_back(symbol);
-            q.uncertainty = u;
+                unc.sources.push_back(symbol);
+            q.uncertainty = unc;
         }
         return q;
     };
