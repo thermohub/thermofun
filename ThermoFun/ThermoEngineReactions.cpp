@@ -41,31 +41,53 @@ auto ThermoEngine::Impl::withValuesFromSubstances(std::shared_ptr<const model::R
                 defined = r;
     if (!defined)
         return record;
-    // sum of nu_i X_i over all substances of the reaction, if every record gives X (an empty marker of GEMS is no value)
-    auto sumOf = [&](PropertyName name) -> std::optional<double> {
-        double sum = 0.0;
+    // every record at the reference conditions of the reaction, or the sums mean nothing
+    const auto& ref = record->reference_conditions;
+    auto same = [](double a, double b) { return std::abs(a - b) <= 1e-9 * std::max(std::abs(a), std::abs(b)); };
+    for (const auto& [symbol, nu] : record->stoichiometry)
+    {
+        if (!database.containsSubstance(symbol))
+            return record;
+        const auto& rc = database.getSubstance(symbol).record()->reference_conditions;
+        if (!same(rc.T, ref.T) || !same(rc.P, ref.P))
+            return record;
+    }
+    // sum of nu_i X_i over all substances of the reaction, if every record gives X (an empty marker of GEMS is no value);
+    // the standard uncertainty sqrt(sum (nu_i u_i)^2) of the records that give one
+    auto sumOf = [&](PropertyName name) -> std::optional<model::Quantity> {
+        model::Quantity q;
+        double u2 = 0.0;
+        bool hasUncertainty = false;
         for (const auto& [symbol, nu] : record->stoichiometry)
         {
-            if (!database.containsSubstance(symbol))
-                return std::nullopt;
             const auto r = database.getSubstance(symbol).record();
             const auto it = r->standard_state_properties.find(name);
             if (it == r->standard_state_properties.end() || (it->second.value != 0.0 && std::abs(it->second.value) < 1e-30))
                 return std::nullopt;
-            sum += nu * it->second.value;
+            q.value += nu * it->second.value;
+            if (it->second.uncertainty)
+            {
+                hasUncertainty = true;
+                u2 += nu * nu * it->second.uncertainty->standard * it->second.uncertainty->standard;
+            }
         }
-        return sum;
+        if (hasUncertainty)
+        {
+            model::Uncertainty u;
+            u.standard = std::sqrt(u2);
+            u.kind = model::Uncertainty::Kind::Derived;
+            for (const auto& [symbol, nu] : record->stoichiometry)
+                u.sources.push_back(symbol);
+            q.uncertainty = u;
+        }
+        return q;
     };
     auto out = std::make_shared<model::ReactionRecord>(*record);
     auto fill = [&](bool need, ReactionPropertyName to, PropertyName from) {
         if (!need)
             return;
-        if (const auto sum = sumOf(from))
-        {
-            model::Quantity q;
-            q.value = *sum;
-            out->reaction_properties[to] = q;
-        }
+        if (auto q = sumOf(from))
+            out->reaction_properties[to] = *q;
     };
     fill(needH, ReactionPropertyName::dH, PropertyName::H);
     fill(needS, ReactionPropertyName::dS, PropertyName::S);
@@ -93,7 +115,7 @@ namespace {
 /// A volume of reaction that no pressure method uses: the base method gives a G that does not change with P, and copies the
 /// volume of the record. V = dG/dP would be 0, and a species from this reaction would get a V that its G does not have. The
 /// volume is not defined; U and A lose the P V term made with it. A pressure method (ReactionConstantVolume, ...) uses it.
-auto dropUnusedVolume(ThermoPropertiesReaction& tpr, const std::string& symbol, double P) -> void
+auto dropUnusedVolume(ThermoPropertiesReaction& tpr, const std::string& symbol, double T, double P) -> void
 {
     auto& V = tpr.reaction_volume;
     const double Pbar = P / bar_to_Pa;  // V in J/bar here; ddp per Pa
@@ -105,6 +127,13 @@ auto dropUnusedVolume(ThermoPropertiesReaction& tpr, const std::string& symbol, 
         x->ddt += Pbar * V.ddt;
         x->ddp += V.val / bar_to_Pa;
     }
+    // the errors without the volume: U = H, A = U - T S
+    auto& U = tpr.reaction_internal_energy;
+    auto& A = tpr.reaction_helmholtz_energy;
+    if (U.sta.first != Reaktoro_::Status::notdefined)
+        U.setError({{1.0, tpr.reaction_enthalpy.err}});
+    if (A.sta.first != Reaktoro_::Status::notdefined)
+        A.setError({{1.0, U.err}, {T, tpr.reaction_entropy.err}});
     const std::string text = "V of the reaction (" + std::to_string(V.val) + " J/bar in the record): no pressure method uses it, and G does not change with P";
     V = Reaktoro_::ThermoProperty();
     addNote(tpr.info.notes, Note{Note::Kind::Undefined, Note::Severity::Hard, "", text, {}, {"V"}});
@@ -216,14 +245,14 @@ auto ThermoEngine::Impl::thermoPropertiesReaction(double T, double &P, const Rea
         };
         auto tpr = bound->base->calculate(T, P, ThermoPropertiesReaction{}, solvent ? &*solvent : nullptr);
         if (model::volumeUnused(*bound, tpr))
-            dropUnusedVolume(tpr, reaction.symbol(), P);
+            dropUnusedVolume(tpr, reaction.symbol(), T, P);
         methodOf(*bound->base, routeValues(tpr));
         if (bound->volume)
         {
             const auto before = routeValues(tpr);
             tpr = bound->volume->calculate(T, P, tpr, solvent ? &*solvent : nullptr);
             if (model::volumeUnused(*bound, tpr))  // a second method without dV (ReactionCpPolynomial) gives the volume of the record again
-                dropUnusedVolume(tpr, reaction.symbol(), P);
+                dropUnusedVolume(tpr, reaction.symbol(), T, P);
             methodOf(*bound->volume, routeValues(tpr) - before);
         }
         if (bound->needs_solvent)

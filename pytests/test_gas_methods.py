@@ -323,6 +323,14 @@ def test_the_internal_energy_has_no_term_of_an_unused_volume(tmp_path):
     assert reaction.reaction_internal_energy.val == pytest.approx(reaction.reaction_enthalpy.val)  # U = H - P V with V not used
 
 
+def test_the_error_of_the_internal_energy_has_no_term_of_an_unused_volume(tmp_path):
+    defined([LOGK], {"drsm_volume": {"values": [3.0], "errors": [1.0]}, "drsm_enthalpy": {"values": [5000.0], "errors": [10.0]}}, None, tmp_path)
+    reaction = tf.ThermoEngine(str(tmp_path / "defined.json")).thermoPropertiesReaction(298.15, 1e8, "R")
+    assert reaction.reaction_enthalpy.err > 0
+    assert reaction.reaction_internal_energy.err == pytest.approx(reaction.reaction_enthalpy.err)
+    assert reaction.reaction_helmholtz_energy.err == pytest.approx((reaction.reaction_internal_energy.err**2 + (298.15 * reaction.reaction_entropy.err)**2) ** 0.5)
+
+
 def test_the_own_volume_of_the_substance_is_kept_when_the_reaction_volume_is_not_used(tmp_path):
     change, volume, _ = defined([LOGK], {"drsm_volume": {"values": [3.0]}}, OWN, tmp_path)
     assert change == pytest.approx(5.0 * BAR)

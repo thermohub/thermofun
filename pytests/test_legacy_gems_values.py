@@ -120,3 +120,28 @@ def test_a_reaction_with_its_own_values_keeps_them(tmp_path):
     doc["reactions"][0]["drsm_entropy"] = {"values": [50.0]}
     path.write_text(json.dumps(doc))
     assert tf.ThermoEngine(str(path)).thermoPropertiesReaction(298.15, 1e5, "AB").reaction_entropy.val == pytest.approx(50.0)
+
+
+def test_a_substance_at_other_reference_conditions_gives_no_values(tmp_path):
+    """A at 308.15 K, the reaction at 298.15 K: the sums would mix reference states, so the method completes (constant log K)."""
+    defined_with_species_values(tmp_path, 2.2250738585072014e-308)
+    path = tmp_path / "defined.json"
+    doc = json.loads(path.read_text())
+    doc["substances"][0]["Tst"] = 308.15
+    path.write_text(json.dumps(doc))
+    e = tf.ThermoEngine(str(path))
+    assert e.thermoPropertiesReaction(298.15, 1e5, "AB").reaction_entropy.val != pytest.approx(88.31, rel=1e-3)
+    assert e.thermoPropertiesReaction(373.15, 1e5, "AB").log_equilibrium_constant.val == pytest.approx(4.0, abs=1e-9)
+
+
+def test_the_values_from_the_substances_carry_their_uncertainty(tmp_path):
+    """u(dS) = sqrt(3^2 + 4^2) = 5 from the standard uncertainties of S of A and AB."""
+    defined_with_species_values(tmp_path, 2.2250738585072014e-308)
+    path = tmp_path / "defined.json"
+    doc = json.loads(path.read_text())
+    doc["substances"][0]["sm_entropy_abs"]["errors"] = [3.0]
+    doc["substances"][1]["sm_entropy_abs"]["errors"] = [4.0]
+    path.write_text(json.dumps(doc))
+    r = tf.ThermoEngine(str(path)).thermoPropertiesReaction(298.15, 1e5, "AB")
+    assert r.reaction_entropy.val == pytest.approx(88.31, rel=1e-6)
+    assert r.reaction_entropy.err == pytest.approx(5.0, rel=1e-9)
