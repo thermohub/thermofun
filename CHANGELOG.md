@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [2.1.1] - 2026-12-03
+
 ### Fixed
 
 - ThermoFun compiles where Eigen 5 is installed. A project that finds ThermoFun does not get the Eigen part of autodiff, which
