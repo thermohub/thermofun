@@ -7,8 +7,20 @@ list(APPEND CMAKE_PREFIX_PATH $ENV{CONDA_PREFIX})
 # Find all dependencies first: the targets file below refers to their targets.
 include(CMakeFindDependencyMacro)
 find_dependency(ChemicalFun)
+# autodiff's config defines AUTODIFF_EIGEN_FOUND when it finds Eigen. ThermoFun does not need Eigen, and autodiff 1.1.2 does
+# not compile with Eigen 5: the definition stays only in a project that found autodiff before ThermoFun.
+if(NOT DEFINED _thermofun_after_autodiff)   # kept for a second find_package(ThermoFun)
+    if(autodiff_FOUND OR TARGET autodiff::autodiff)   # the target is also seen after a find_package(autodiff) in a function
+        set(_thermofun_after_autodiff TRUE)
+    else()
+        set(_thermofun_after_autodiff FALSE)
+    endif()
+endif()
 find_dependency(autodiff CONFIG)
-# autodiff's config defines AUTODIFF_EIGEN_FOUND when it finds Eigen, but does not give its target the Eigen headers
+if(NOT _thermofun_after_autodiff)
+    remove_definitions(-DAUTODIFF_EIGEN_FOUND)
+endif()
+# autodiff does not give its target the Eigen headers; a later find_package(autodiff) sets the definition again
 if(Eigen3_FOUND AND TARGET Eigen3::Eigen)
     set_property(TARGET autodiff::autodiff APPEND PROPERTY INTERFACE_LINK_LIBRARIES Eigen3::Eigen)
 endif()
