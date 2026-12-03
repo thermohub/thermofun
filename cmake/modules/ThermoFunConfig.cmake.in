@@ -10,7 +10,7 @@ find_dependency(ChemicalFun)
 # autodiff's config defines AUTODIFF_EIGEN_FOUND when it finds Eigen. ThermoFun does not need Eigen, and autodiff 1.1.2 does
 # not compile with Eigen 5: the definition stays only in a project that found autodiff before ThermoFun.
 if(NOT DEFINED _thermofun_after_autodiff)   # kept for a second find_package(ThermoFun)
-    if(autodiff_FOUND)
+    if(autodiff_FOUND OR TARGET autodiff::autodiff)   # the target is also seen after a find_package(autodiff) in a function
         set(_thermofun_after_autodiff TRUE)
     else()
         set(_thermofun_after_autodiff FALSE)
