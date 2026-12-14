@@ -89,9 +89,9 @@ auto readParameters(Context& c, const json& node, const MethodSpec& spec, const 
                 declared = &p;
         if (!declared)
         {
-            const std::string near = closest(spec, item.key());
+            const std::string similar = closest(spec, item.key());
             report(c, Severity::Error, "V2-MTH-002", record, path + "/" + item.key(),
-                   "The method " + spec.id + " has no parameter " + item.key() + (near.empty() ? "" : ". Did you mean " + near + "?"));
+                   "The method " + spec.id + " has no parameter " + item.key() + (similar.empty() ? "" : ". Did you mean " + similar + "?"));
             continue;
         }
         Diagnostics local;
@@ -199,9 +199,9 @@ auto readMethods(Context& c, const json& list, OperatesOn operatesOn, const Unit
                 spec = &symbolic->second;
         if (!spec)
         {
-            const std::string near = MethodCatalog::instance().suggest(app.written.method);
+            const std::string similar = MethodCatalog::instance().suggest(app.written.method);
             report(c, Severity::Error, "V2-MTH-001", record, where + "/method",
-                   "Unknown method " + app.written.method + (near.empty() ? "" : ". Did you mean " + near + "?"));
+                   "Unknown method " + app.written.method + (similar.empty() ? "" : ". Did you mean " + similar + "?"));
             continue;
         }
         app.method = spec->id;
