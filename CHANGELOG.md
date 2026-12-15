@@ -5,6 +5,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [2.1.2] - 2026-12-15
+
+### Fixed
+
+- ThermoFun compiles on Windows with MSVC. A variable named `near` clashed with the macro of the Windows headers; it is now named `similar`.
+- ThermoFun compiles on aarch64 Linux with GCC 14. The absolute value in the symbolic evaluator no longer crashes the compiler.
+
 ## [2.1.1] - 2026-12-03
 
 ### Fixed
