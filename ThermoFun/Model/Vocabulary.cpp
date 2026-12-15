@@ -206,9 +206,9 @@ template <class E>
 auto unknownWordMessage(std::string_view word) -> std::string
 {
     std::string message = "\"" + std::string(word) + "\" is not a value of " + vocabularyName<E>() + ".";
-    const auto near = nearestWord<E>(word);
-    if (!near.empty())
-        message += " Did you mean \"" + near + "\"?";
+    const auto similar = nearestWord<E>(word);
+    if (!similar.empty())
+        message += " Did you mean \"" + similar + "\"?";
     message += " Allowed:";
     const auto all = words<E>();
     for (size_t i = 0; i < all.size(); ++i)

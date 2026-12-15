@@ -79,7 +79,12 @@ auto evaluate(const Node& node, const std::vector<S>& values) -> S
     case Node::Op::Pow: return power<S>(evaluate<S>(*node.children[0], values), evaluate<S>(*node.children[1], values));
     case Node::Op::Exp: return exp(evaluate<S>(*node.children[0], values));
     case Node::Op::Log: return log(evaluate<S>(*node.children[0], values));
-    case Node::Op::Abs: return abs(evaluate<S>(*node.children[0], values));
+    case Node::Op::Abs:
+    {
+        // Not autodiff's abs(): GCC 14 on aarch64 crashes when it compiles that function here.
+        const S x = evaluate<S>(*node.children[0], values);
+        return x < 0.0 ? S(-x) : x;
+    }
     }
     return S(0.0);
 }

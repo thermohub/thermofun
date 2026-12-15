@@ -248,9 +248,9 @@ auto selectReactions(const Database& database, const std::string& text) -> std::
 auto detail::unknownKeyMessage(const std::string& where, const std::string& key, const std::vector<std::string>& known) -> std::string
 {
     std::string message = where + " has no key " + key + ".";
-    const auto near = std::min_element(known.begin(), known.end(), [&](const std::string& a, const std::string& b) { return editDistance(key, a) < editDistance(key, b); });
-    if (near != known.end() && editDistance(key, *near) <= std::max<std::size_t>(2, key.size() / 3))
-        message += " Did you mean " + *near + "?";
+    const auto similar = std::min_element(known.begin(), known.end(), [&](const std::string& a, const std::string& b) { return editDistance(key, a) < editDistance(key, b); });
+    if (similar != known.end() && editDistance(key, *similar) <= std::max<std::size_t>(2, key.size() / 3))
+        message += " Did you mean " + *similar + "?";
     message += " It has:";
     for (std::size_t i = 0; i < known.size(); ++i)
         message += (i ? ", " : " ") + known[i];
