@@ -19,7 +19,7 @@ install(CODE
    endif()
 
    execute_process(
-        COMMAND ${Python3_EXECUTABLE} -m pip install ${CMAKE_CURRENT_BINARY_DIR} -vv
+        COMMAND ${Python3_EXECUTABLE} -m pip install --break-system-packages ${CMAKE_CURRENT_BINARY_DIR}
         WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 "
 COMPONENT Python
